@@ -6,7 +6,7 @@
 
 ## Diagrama de arquitectura
 
-![Diagrama de arquitectura de la miniaplicación](diagrama_arquitectura.png)
+![Diagrama de arquitectura de la miniaplicación](diagrama_arquitectura_modulo1.png)
 
 El flujo parte con la pregunta del usuario. `armar_peticion(pregunta, modelo)` valida la entrada, lee `GEMINI_API_KEY` desde el archivo `.env` y arma la URL (con el modelo elegido) y el cuerpo de la petición. `enviar_peticion` hace el POST a la API, con `try/except` para los errores de conexión y de JSON, y lanza `RuntimeError` si el código HTTP no es 200. `extraer_texto` saca el texto de la respuesta (con `try/except` para `KeyError` e `IndexError`) y `calcular_costo` calcula el costo a partir de `usageMetadata`, que viaja en la misma respuesta.
 
