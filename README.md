@@ -102,6 +102,8 @@ src/               código: servicio_rag.py, indexar_corpus.py, recuperacion.py,
                    registro_rag.py, evaluacion_recuperacion.py, registro_prompts.py,
                    grafo_supervision.py, matriz_riesgos.py, carga_ocupacion.py y sus pruebas
 docs/              decisiones, límites, matriz de riesgos, registro del ensayo Gate 2
+servicio/          API FastAPI: esquemas.py, logica.py, main.py
+verificar_servicio.py   criterios de aceptación de la ficha contra el servicio
 test_gate2.py      criterios no compensables del Gate 2
 verificar_entorno.py, rubrica_gate2.py
 ```
@@ -125,6 +127,27 @@ python src\servicio_rag.py "¿Necesito informe favorable para un restaurante con
 | Logs | solo `pregunta_len` y `pregunta_huella`, nunca el texto de la consulta |
 
 Evaluación de recuperación con Gemini (19 preguntas, k=3): **precisión 0,333 y recall 0,972** (antes de ampliar el corpus: 0,311 y 0,964).
+
+## 11. Servicio FastAPI (Bloque 35)
+
+El copiloto se expone como API HTTP en tres capas: `servicio/esquemas.py` (contrato), `servicio/logica.py` (funcionalidad, sin HTTP) y `servicio/main.py` (endpoints, sin lógica de negocio). Todo se ejecuta desde la raíz del repositorio.
+
+```
+pip install -r requirements.txt
+python verificar_fastapi.py              # debe terminar con "Importaciones correctas"
+uvicorn servicio.main:app --reload       # documentación en http://127.0.0.1:8000/docs
+python verificar_servicio.py             # criterios de la ficha, sin API (modelo simulado)
+python verificar_servicio.py --real      # con GEMINI_API_KEY: además CA-02 y CA-03
+```
+
+| Endpoint | Hace | Requerimiento |
+|---|---|---|
+| `GET /salud` | comprueba que el servicio arrancó | - |
+| `POST /consultas` | borrador con la norma citada y su estado, o derivación al arquitecto | RF-01, RF-02 |
+| `POST /precalificaciones` | carga de ocupación y uso público calculados en Python | RF-03 |
+| `POST /aprobaciones` | el arquitecto aprueba o rechaza; solo lo aprobado llega a `bandeja_salida/` | RF-04 |
+
+El servicio arranca y muestra `/docs` sin clave de Gemini: el índice, el modelo y el grafo de aprobación se crean en la primera consulta. Sin clave, `POST /consultas` responde 503 con el motivo.
 
 ## Reglas del programa
 
