@@ -5,11 +5,12 @@ Arranque (siempre desde la raíz del repositorio):
 Documentación: http://127.0.0.1:8000/docs
 """
 from fastapi import FastAPI
-from fastapi.responses import JSONResponse
 
 from servicio import logica
+from servicio.errores import registrar
 from servicio.esquemas import (
-    Borrador, Consulta, Decision, Precalificacion, ResultadoDecision, ResultadoPrecalificacion,
+    Borrador, Consulta, Decision, ErrorRespuesta, Precalificacion, ResultadoDecision,
+    ResultadoPrecalificacion,
 )
 
 app = FastAPI(
@@ -22,14 +23,14 @@ app = FastAPI(
 )
 
 
-@app.exception_handler(logica.ServicioNoDisponible)
-def _servicio_no_disponible(request, error):
-    return JSONResponse(status_code=503, content={"detail": f"El servicio no pudo responder ahora: {error}"})
+registrar(app)  # un único formato de error para 404, 405, 422, 503 y 500 (ver servicio/errores.py)
 
-
-@app.exception_handler(logica.BorradorInexistente)
-def _borrador_inexistente(request, error):
-    return JSONResponse(status_code=404, content={"detail": f"No hay un borrador pendiente con trace_id {error}."})
+# Errores que el servicio puede devolver; cada endpoint declara solo los que le corresponden.
+ERRORES = {
+    404: {"model": ErrorRespuesta, "description": "El recurso no existe."},
+    422: {"model": ErrorRespuesta, "description": "Entrada inválida."},
+    503: {"model": ErrorRespuesta, "description": "El modelo o el índice no pudieron responder ahora."},
+}
 
 
 @app.get("/salud", tags=["sistema"], summary="Comprobar el servicio")
@@ -37,7 +38,8 @@ def salud():
     return {"estado": "ok"}
 
 
-@app.post("/consultas", response_model=Borrador, tags=["consultas"], summary="Consultar la norma")
+@app.post("/consultas", response_model=Borrador, tags=["consultas"], summary="Consultar la norma",
+          responses={422: ERRORES[422], 503: ERRORES[503]})
 def consultar(consulta: Consulta):
     """Devuelve un borrador con la norma citada y su estado de verificación.
 
@@ -48,7 +50,8 @@ def consultar(consulta: Consulta):
 
 
 @app.post("/precalificaciones", response_model=ResultadoPrecalificacion, tags=["precalificaciones"],
-          summary="Calcular carga de ocupación y uso público")
+          summary="Calcular carga de ocupación y uso público",
+          responses={422: ERRORES[422]})
 def precalificar(precalificacion: Precalificacion):
     """Calcula en Python, con la tabla del Art. 4.2.4 de la OGUC, la carga de ocupación,
     si el proyecto es edificio de uso público y si el informe favorable es obligatorio."""
@@ -56,7 +59,8 @@ def precalificar(precalificacion: Precalificacion):
 
 
 @app.post("/aprobaciones", response_model=ResultadoDecision, tags=["aprobaciones"],
-          summary="Aprobar o rechazar un borrador")
+          summary="Aprobar o rechazar un borrador",
+          responses={404: ERRORES[404], 422: ERRORES[422]})
 def decidir(decision: Decision):
     """Registra la decisión del arquitecto sobre un borrador pendiente. Solo un borrador
     aprobado queda en bandeja_salida/ listo para enviar al cliente."""

@@ -102,7 +102,10 @@ src/               código: servicio_rag.py, indexar_corpus.py, recuperacion.py,
                    registro_rag.py, evaluacion_recuperacion.py, registro_prompts.py,
                    grafo_supervision.py, matriz_riesgos.py, carga_ocupacion.py y sus pruebas
 docs/              decisiones, límites, matriz de riesgos, registro del ensayo Gate 2
-servicio/          API FastAPI: esquemas.py, logica.py, main.py
+servicio/          API FastAPI: esquemas.py, logica.py, errores.py, main.py
+casos.py           tabla de casos válidos (V-) e inválidos (I-) del servicio
+tests/test_api.py  los casos ejecutados desde dentro, con pytest
+cliente_externo.py y registrar_pruebas.py   los mismos casos desde fuera, con un cliente HTTP real
 verificar_servicio.py   criterios de aceptación de la ficha contra el servicio
 test_gate2.py      criterios no compensables del Gate 2
 verificar_entorno.py, rubrica_gate2.py
@@ -148,6 +151,30 @@ python verificar_servicio.py --real      # con GEMINI_API_KEY: además CA-02 y C
 | `POST /aprobaciones` | el arquitecto aprueba o rechaza; solo lo aprobado llega a `bandeja_salida/` | RF-04 |
 
 El servicio arranca y muestra `/docs` sin clave de Gemini: el índice, el modelo y el grafo de aprobación se crean en la primera consulta. Sin clave, `POST /consultas` responde 503 con el motivo.
+
+## 12. Validación, errores y pruebas del servicio (Bloque 36)
+
+**Qué rechaza el servicio:** una pregunta de menos de 3 o más de 1000 caracteres (los espacios sobrantes se recortan), un destino que no está en la tabla 4.2.4 de la OGUC, una superficie de 0 m2, una lista de sectores vacía, un `trace_id` que no tiene la forma `trace-xxxxxxxx` y una decisión distinta de `aprobar` o `rechazar`. Todo error responde con la misma forma (`codigo`, `mensaje` y, si aplica, `campos`) y nunca repite el valor recibido ni el texto de una falla interna.
+
+| Estado | Cuándo |
+|---|---|
+| 422 | La petición no cumple las reglas de los datos |
+| 404 | `trace_id` con formato correcto pero sin borrador pendiente; ruta inexistente |
+| 405 | Método no permitido en la ruta (por ejemplo GET en `/consultas`) |
+| 503 | El modelo o el índice no pudieron responder ahora (falta la clave, red, cuota) |
+| 500 | Falla imprevista: mensaje genérico; el detalle queda solo en el registro del servidor |
+
+**Pruebas.** La tabla de `casos.py` (5 válidos y 14 inválidos) se ejecuta de dos formas. Los casos que llaman a la consulta usan el modelo simulado: no necesitan clave ni tienen costo.
+
+```
+python -m pytest -q                      # desde dentro: sin servidor
+set SERVICIO_SIMULADO=1                  # terminal 1 (Windows, Simbolo del sistema)
+uvicorn servicio.main:app
+python cliente_externo.py                # terminal 2: desde fuera, por HTTP real
+python registrar_pruebas.py              # terminal 2: deja docs/registro_pruebas.md
+```
+
+El flujo completo de aprobación (aprobar necesita el `trace_id` de una consulta previa) no cabe en una tabla de casos fijos y se comprueba con `python verificar_servicio.py` (CA-07).
 
 ## Reglas del programa
 

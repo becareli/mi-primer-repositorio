@@ -5,7 +5,7 @@ en /docs y sabe qué enviar y qué recibirá, sin mirar el código por dentro.
 """
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from carga_ocupacion import TABLA_M2_POR_PERSONA
 
@@ -16,10 +16,12 @@ Destino = Literal[tuple(TABLA_M2_POR_PERSONA)]  # type: ignore[valid-type]
 
 # --- POST /consultas (RF-01, RF-02) ----------------------------------------------------
 class Consulta(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)  # recorta espacios: "   " queda vacío y se rechaza
+
     pregunta: str = Field(
         min_length=3,
         max_length=1000,
-        description="Pregunta del usuario sobre normativa de edificación, en lenguaje natural.",
+        description="Pregunta del usuario sobre normativa de edificación, entre 3 y 1000 caracteres.",
         examples=["¿Qué es un edificio de uso público?"],
     )
 
@@ -77,7 +79,11 @@ class ResultadoPrecalificacion(BaseModel):
 
 # --- POST /aprobaciones (RF-04) --------------------------------------------------------
 class Decision(BaseModel):
-    trace_id: str = Field(description="Folio del borrador pendiente, tal como lo devolvió POST /consultas.")
+    trace_id: str = Field(
+        pattern=r"^trace-[0-9a-f]{8}$",
+        description="Folio del borrador pendiente, tal como lo devolvió POST /consultas: 'trace-' y 8 caracteres hexadecimales.",
+        examples=["trace-1a2b3c4d"],
+    )
     decision: Literal["aprobar", "rechazar"] = Field(
         description="aprobar deja el borrador listo para enviar al cliente; rechazar no envía nada.",
         examples=["aprobar"],
@@ -90,3 +96,15 @@ class ResultadoDecision(BaseModel):
     archivo: str | None = Field(
         description="Ruta del borrador aprobado en bandeja_salida/; vacío si se rechazó."
     )
+
+
+# --- Forma ÚNICA de todos los errores (Bloque 36) --------------------------------------
+class CampoInvalido(BaseModel):
+    campo: str = Field(description="Campo que no cumple la regla.")
+    problema: str = Field(description="Qué regla incumple.")
+
+
+class ErrorRespuesta(BaseModel):
+    codigo: str = Field(description="Código estable del error, para que un programa lo compare.")
+    mensaje: str = Field(description="Explicación legible del error.")
+    campos: list[CampoInvalido] | None = Field(default=None, description="Detalle por campo, si aplica.")

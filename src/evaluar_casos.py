@@ -1,7 +1,7 @@
 import json
 from cliente import consultar_modelo
 from metricas import calcular_metricas, resumir_metricas
-from casos import CASOS
+from casos_evaluacion import CASOS
 
 ARCHIVO = "resultados_metricas.json"
 

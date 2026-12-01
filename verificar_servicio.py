@@ -113,7 +113,8 @@ def ca_06():
     cero, malo = precalificar("oficinas", 0), precalificar("heladeria", 100)
     despues = precalificar("oficinas", 1500)
     ok = (cero.status_code == 422 and "superficie_m2" in json.dumps(cero.json())
-          and malo.status_code == 422 and "heladeria" in json.dumps(malo.json())
+          and malo.status_code == 422 and "destino" in json.dumps(malo.json())
+          and "heladeria" not in json.dumps(malo.json())
           and despues.status_code == 200)
     return ok, f"0 m2 -> {cero.status_code}, destino inexistente -> {malo.status_code}, siguiente -> {despues.status_code}"
 
@@ -128,7 +129,7 @@ def ca_07():
         return False, f"no hubo borradores pendientes: {aprobada['estado']}, {rechazada['estado']}"
     ra = decidir(aprobada["trace_id"], "aprobar")
     rr = decidir(rechazada["trace_id"], "rechazar")
-    desconocido = decidir("trace-inexistente", "aprobar")
+    desconocido = decidir("trace-00000000", "aprobar")
     bandeja = logica.rag.CARPETA_BANDEJA
     archivos = os.listdir(bandeja) if os.path.isdir(bandeja) else []
     ok = (ra.status_code == 200 and rr.status_code == 200 and desconocido.status_code == 404
