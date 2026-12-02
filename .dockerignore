@@ -1,0 +1,13 @@
+.git
+.venv
+.venv-viejo
+__pycache__
+*.pyc
+.env
+tests
+docs
+vectorstore
+vectorstore_simulado
+logs
+bandeja_salida
+presupuesto

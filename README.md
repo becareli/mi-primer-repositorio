@@ -22,7 +22,7 @@ cd mi-primer-repositorio
 python -m venv .venv
 .venv\Scripts\activate            # Windows (CMD)
 # source .venv/bin/activate       # macOS / Linux
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 copy .env.example .env            # Windows  (cp .env.example .env en macOS/Linux)
 ```
 
@@ -136,7 +136,7 @@ Evaluación de recuperación con Gemini (19 preguntas, k=3): **precisión 0,333 
 El copiloto se expone como API HTTP en tres capas: `servicio/esquemas.py` (contrato), `servicio/logica.py` (funcionalidad, sin HTTP) y `servicio/main.py` (endpoints, sin lógica de negocio). Todo se ejecuta desde la raíz del repositorio.
 
 ```
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 python verificar_fastapi.py              # debe terminar con "Importaciones correctas"
 uvicorn servicio.main:app --reload       # documentación en http://127.0.0.1:8000/docs
 python verificar_servicio.py             # criterios de la ficha, sin API (modelo simulado)
@@ -175,6 +175,32 @@ python registrar_pruebas.py              # terminal 2: deja docs/registro_prueba
 ```
 
 El flujo completo de aprobación (aprobar necesita el `trace_id` de una consulta previa) no cabe en una tabla de casos fijos y se comprueba con `python verificar_servicio.py` (CA-07).
+
+## 13. Contenedor Docker (Bloque 37)
+
+El servicio se empaqueta en una imagen que lleva su propio Python 3.12, sus librerías con versión exacta y el código, de modo que se comporta igual en cualquier equipo con Docker. Todo se ejecuta desde la raíz del repositorio, con Docker Desktop abierto.
+
+| Archivo | Para qué sirve |
+|---|---|
+| `Dockerfile` | la receta de la imagen: base fija, librerías antes del código, usuario sin privilegios, comprobación de salud |
+| `.dockerignore` | lo que nunca entra a la imagen: `.env`, `.git`, el entorno virtual, índices y bandeja locales (pueden tener datos de clientes) |
+| `requirements.txt` | solo lo que el servicio necesita para ejecutarse (es lo único que instala la imagen) |
+| `requirements-dev.txt` | lo anterior más lo que solo sirve para probar (`pytest`) |
+| `verificar_dockerfile.py` | lee el Dockerfile y comprueba 7 reglas, sin construir nada |
+| `verificar_imagen.py` | arranca la imagen, comprueba 6 cosas (incluye los 19 casos de `casos.py`) y borra el contenedor |
+
+```
+pip install -r requirements-dev.txt
+python verificar_dockerfile.py                          # 7 de 7 reglas
+docker build -t copiloto-arquitectochile:0.1 .          # construye la imagen
+python verificar_imagen.py copiloto-arquitectochile:0.1 # 6 de 6 comprobaciones
+```
+
+**Qué lleva la imagen:** `servicio/`, `src/` (los módulos del Módulo 2 que el servicio importa) y `corpus/`. **Qué no lleva:** claves, `.git`, entorno virtual, pruebas, documentación, índices de vectores ni la bandeja de respuestas.
+
+**Modelo simulado.** El verificador arranca el contenedor con `-e SERVICIO_SIMULADO=1`, que se entrega al ejecutar y no vive en la imagen, para que los 19 casos no necesiten clave ni tengan costo. La clave real de Gemini se entregará al contenedor desde fuera en el Bloque 38.
+
+**Dos límites conocidos.** Los datos que el contenedor escribe (`logs/`, `bandeja_salida/`, el índice) se pierden al eliminarlo: un volumen lo resolverá en el Bloque 38. Y `requirements.txt` incluye `uvloop` solo para Linux (`sys_platform != "win32"`), porque la lista original se generó en Windows y la imagen es Linux.
 
 ## Reglas del programa
 
