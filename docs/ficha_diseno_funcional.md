@@ -23,7 +23,7 @@ Mandantes, inmobiliarias y arquitectos que tramitan un permiso de edificación d
 - RF-11: El evaluador de obligatoriedad usa la superficie útil por recinto, considera usos mixtos, asientos fijos y destinos no listados, y marca todo resultado como estimación preliminar sujeta a revisión.
 - RF-12: El usuario obtiene los derechos municipales de su proyecto (presupuesto base con la tabla MINVU vigente, tasa del trámite, derechos brutos, descuento del 30 % por informe favorable y derechos netos), calculados en Python.
 - RF-13: El servicio calcula el presupuesto del informe favorable (piso de $800.000 líquidos en dos cuotas, boleta de honorarios con retención, porcentaje de los derechos en proyectos grandes) y lo deja pendiente hasta que el arquitecto lo valide.
-- RF-14: Según su complejidad y su categoría, cada presupuesto se clasifica como normal, complejo, derivado a un revisor de 1.ª categoría del equipo o no cotizable.
+- RF-14: Según su complejidad y su categoría, cada presupuesto se clasifica como normal, complejo, derivado a un revisor de categoría superior del equipo (si supera los 2.500 m² de la Tercera Categoría) o no cotizable.
 
 ### Requerimientos no funcionales
 
@@ -72,7 +72,7 @@ Diagrama: docs/diagrama_arquitectura.png
 - CA-15 (RF-11, etapa siguiente): Con 1000 m² de superficie útil y 1200 m² de superficie construida de oficinas, la carga se calcula con 1000 m² ("carga_total" 100) y la respuesta incluye el aviso "estimación preliminar sujeta a revisión".
 - CA-16 (RF-12, etapa siguiente): Para 1500 m² de albañilería de ladrillo, categoría 3, obra nueva, con $268.231/m² (tabla MINVU 4.º trimestre 2026, pendiente de verificar con el oficio oficial), el presupuesto base es $402.346.500, los derechos brutos $6.035.198 (1,5 %, redondeados al peso), el descuento por informe favorable $1.810.559 (30 % de los derechos redondeados) y los derechos netos $4.224.639.
 - CA-17 (RF-13, etapa siguiente): Para un proyecto cuyo porcentaje de derechos es menor que el piso, el honorario líquido es $800.000, la boleta bruta $943.953 (retención de 15,25 %), las cuotas $471.977 y $471.976, y el presupuesto queda en estado "pendiente_validacion" hasta que el arquitecto lo apruebe.
-- CA-18 (RF-14, etapa siguiente): Un proyecto que supera el umbral de 1.ª categoría (por definir) recibe la clasificación "derivado_primera_categoria" y el presupuesto indica quién firma el informe.
+- CA-18 (RF-14, etapa siguiente): Un proyecto de más de 2.500 m² de superficie total construida (límite de la Tercera Categoría, por verificar en la Ley 20.071) recibe la clasificación "derivado_categoria_superior", el presupuesto indica si lo revisa un revisor de 2.ª categoría (hasta 5.000 m²) o de 1.ª (sin límite) y nombra quién firma el informe.
 
 ## 5. Plan de construcción por hitos
 

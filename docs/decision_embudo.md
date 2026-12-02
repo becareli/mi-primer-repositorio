@@ -19,7 +19,7 @@ flowchart TD
   C -->|Sí| D["3. Derechos municipales con y sin descuento 30 %"]
   C -->|No| Z["Cierre cortés, sin presupuesto"]
   D --> E["4. Datos del proyecto: CIP, planta, superficies, materialidad, acta si existe"]
-  E --> F["5. Presupuesto automático y triaje de complejidad (Python)"]
+  E --> F["5. Presupuesto automático y triaje: complejidad y superficie (Python)"]
   F --> G["6. Arquitecto valida el presupuesto (única aprobación manual)"]
   G --> H["Cliente acepta: cuota 1 y checklist de observaciones"]
   H --> I["Cuota 2 contra informe favorable"]
@@ -37,9 +37,9 @@ Reparto de tareas: Python calcula carga, derechos, honorario y triaje. El modelo
 - Proyectos grandes: el honorario crece con los derechos (referencia comercial de unos 30 %, no es norma). Fórmula prevista: el mayor entre el piso y ese porcentaje. **El porcentaje exacto está pendiente.**
 - Con boleta de honorarios no hay IVA. La retención se descuenta de lo que recibe el arquitecto y no encarece el trámite para el cliente.
 
-## Proyectos de 1.ª categoría
+## Proyectos sobre el límite de la Tercera Categoría
 
-Se aceptan y los revisa un revisor independiente de 1.ª categoría del equipo. Regla de transparencia: el presupuesto y el contrato indican **quién firma el informe**. El arquitecto sigue siendo el contacto. El umbral que define "1.ª categoría" y la comisión por derivación están pendientes.
+Según la Ley 20.071 (art. 4), la Tercera Categoría solo puede revisar proyectos de hasta **2.500 m²** de superficie total construida; la 2.ª, hasta **5.000 m²**; la 1.ª no tiene límite. Esto convierte la derivación en una regla de Python y no en una opción: sobre 2.500 m² el arquitecto **no puede firmar** el informe. Esos proyectos se aceptan y los revisa un revisor de 2.ª o 1.ª categoría del equipo, según su superficie. Regla de transparencia: el presupuesto y el contrato indican **quién firma el informe**. El arquitecto sigue siendo el contacto. La comisión por derivación está pendiente.
 
 ## Datos y su estado
 
@@ -53,11 +53,14 @@ Se aceptan y los revisa un revisor independiente de 1.ª categoría del equipo. 
 | Tabla de costos unitarios 4.º trim. 2026 | Valor testigo $490.463/m² (clase A, cat. 1); factor 1,0336 | Modulor (cita el Oficio ORD. 558 del MINVU, 20-10-2026) | PENDIENTE: contrastar con el oficio oficial |
 | Retención de boleta de honorarios | 15,25 % en 2026 | Dato del arquitecto | PENDIENTE: confirmar con el contador |
 | Responsabilidad del revisor | LGUC dice solidaria; OGUC 1.2.5 dice subsidiaria | Textos oficiales | PENDIENTE: confirmar |
-| Porcentaje del honorario, umbral de 1.ª categoría, comisión | Sin definir | Arquitecto | PENDIENTE |
+| Límites por categoría de revisor | 3.ª: 2.500 m²; 2.ª: 5.000 m²; 1.ª: sin límite (superficie total construida) | Ley 20.071 art. 4, según resumen de iura.cl | PENDIENTE: contrastar con el texto de la BCN y con modificaciones posteriores |
+| Porcentaje del honorario y comisión por derivación | Sin definir | Arquitecto | PENDIENTE |
 
 ## Qué ofrece este recorrido que otros no ofrecen
 
-El estudio de competencia (docs/estudio_competencia.pdf, 2-12-2026) encontró calculadoras de carga y de derechos en otros sitios, pero **no encontró** un recorrido que una el evaluador "¿necesito revisor?", el presupuesto automático del informe y la validación de un revisor inscrito. La ventaja es el recorrido, no una calculadora aislada. Limitación: "no encontré" no prueba que no exista; antes de afirmarlo en público hay que revisarlo a mano.
+El estudio de competencia (docs/estudio_competencia.pdf, versión final del 2-12-2026) analizó a Modulor, Arqydom, Rasante, CCP Arquitectura, revisordeestructuras.cl, ArquitectoRevisor.cl y Arquigestión. Encontró calculadoras de carga y de derechos, pero **no encontró** un recorrido que una el evaluador "¿necesito revisor?", el presupuesto automático del informe y la validación de un revisor inscrito. La ventaja es el recorrido, no una calculadora aislada.
+
+Limitaciones: "no encontré" no prueba que no exista, y los tres revisores que compiten de forma directa (revisordeestructuras.cl, ArquitectoRevisor.cl y Arquigestión) son justamente los que el estudio no pudo verificar a fondo. Antes de afirmar en público que nadie lo ofrece, hay que revisar esas tres páginas a mano. Contexto relacionado: ya existen plataformas con inteligencia artificial que apoyan la revisión de expedientes del lado de las DOM (por ejemplo Revi, en 12 municipalidades, según prensa del sector, por verificar).
 
 Errores de otros que no se deben repetir, y que se convierten en casos de prueba:
 - usar superficie construida en vez de útil para la carga;
@@ -67,7 +70,7 @@ Errores de otros que no se deben repetir, y que se convierten en casos de prueba
 
 ## Fuera del código
 
-- El sitio muestra "desde $497.000", que contradice el piso de $800.000 líquidos. Corregirlo al tocar la web.
+- Verificado el 2-12-2026: el sitio muestra "Desde $497.000" junto a "Revisor Independiente de Arquitectura", en la sección Gestión Normativa y Legal, sin botón ni formulario asociado. Contradice el piso de $800.000 líquidos. Corregirlo al tocar la web y darle un CTA propio al revisor.
 - Páginas por intención de búsqueda ("¿requiere revisor independiente?", carga de ocupación, derechos municipales, una por tipo de equipamiento), con fuentes oficiales y fecha de actualización.
 
 ## Qué no cambia en el programa
