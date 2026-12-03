@@ -10,9 +10,9 @@ así el servicio arranca (y muestra /docs) aunque no haya clave de Gemini.
 import os
 import uuid
 
-from dotenv import load_dotenv
 from langgraph.types import Command
 
+from servicio import config
 import indexar_corpus as ic
 import servicio_rag as rag
 from carga_ocupacion import calcular_carga, es_edificio_uso_publico
@@ -38,20 +38,23 @@ class BorradorInexistente(Exception):
 
 
 def _simulado():
-    return os.getenv("SERVICIO_SIMULADO") == "1"  # solo para pruebas: modelo y embeddings simulados
+    return config.simulado()  # modelo y embeddings simulados: sin clave y sin costo
 
 
 def _preparar():
     """Se ejecuta en la primera consulta: carga .env, abre los logs y arma el grafo."""
     global _logs_listos, _grafo
     if not _logs_listos:
-        load_dotenv()
+        config.cargar_entorno()
         rag.configurar_logs()
         _logs_listos = True
     if _grafo is None:
         _grafo = rag.construir_grafo_envio()
-    if not _simulado() and not os.getenv("GEMINI_API_KEY"):
-        raise ServicioNoDisponible('Falta GEMINI_API_KEY en el archivo ".env".')
+    if not _simulado():
+        try:
+            config.clave_modelo()  # solo comprueba que exista; el valor no se guarda ni se imprime
+        except config.ConfiguracionIncompleta as error:
+            raise ServicioNoDisponible(str(error)) from error
 
 
 def _estado_de(norma):

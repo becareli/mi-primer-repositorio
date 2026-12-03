@@ -6,7 +6,7 @@ Documentación: http://127.0.0.1:8000/docs
 """
 from fastapi import FastAPI
 
-from servicio import logica
+from servicio import config, logica
 from servicio.errores import registrar
 from servicio.esquemas import (
     Borrador, Consulta, Decision, ErrorRespuesta, Precalificacion, ResultadoDecision,
@@ -35,7 +35,8 @@ ERRORES = {
 
 @app.get("/salud", tags=["sistema"], summary="Comprobar el servicio")
 def salud():
-    return {"estado": "ok"}
+    """Dice si el servicio vive y si tiene modelo, sin revelar jamas la clave (Bloque 38)."""
+    return {"estado": "ok", "entorno": config.entorno(), "modelo": config.estado_modelo()}
 
 
 @app.post("/consultas", response_model=Borrador, tags=["consultas"], summary="Consultar la norma",
