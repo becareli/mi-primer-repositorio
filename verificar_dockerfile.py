@@ -1,11 +1,15 @@
 """Bloque 37: comprueba las reglas del Dockerfile SIN construirlo.
 
-    python verificar_dockerfile.py                 # revisa ./Dockerfile
-    python verificar_dockerfile.py Dockerfile.v2   # revisa otro archivo
+    python verificar_dockerfile.py                      # revisa ./Dockerfile
+    python verificar_dockerfile.py interfaz/Dockerfile  # revisa el de otro servicio
+
+El .dockerignore se busca JUNTO al Dockerfile revisado: cada imagen se construye desde su carpeta
+y cada carpeta de construccion necesita el suyo (Bloque 38).
 
 Idea de obra: es el revisor que lee los planos (el Dockerfile) antes de que empiece la
 obra (docker build). Encuentra errores baratos de corregir, sin gastar minutos de construcción.
 """
+import os
 import re
 import sys
 
@@ -34,7 +38,7 @@ def instrucciones(texto):
 
 
 # --- Las siete reglas. Cada una devuelve (se_cumplio, evidencia) ----------------------------
-def base_fija(ins):
+def base_fija(ins, _carpeta="."):
     desde = [resto for nombre, resto in ins if nombre == "FROM"]
     if not desde:
         return False, "no hay instruccion FROM"
@@ -45,7 +49,7 @@ def base_fija(ins):
     return True, f"imagen base {imagen}"
 
 
-def dependencias_antes(ins):
+def dependencias_antes(ins, _carpeta="."):
     pos = {"req": None, "pip": None, "codigo": None}
     for i, (nombre, resto) in enumerate(ins):
         if nombre == "COPY" and "requirements" in resto:
@@ -67,14 +71,14 @@ def dependencias_antes(ins):
     return True, "requirements, pip install y despues el codigo"
 
 
-def escucha_afuera(ins):
+def escucha_afuera(ins, _carpeta="."):
     for nombre, resto in ins:
         if nombre in ("CMD", "ENTRYPOINT") and "0.0.0.0" in resto:
             return True, "el comando escucha en 0.0.0.0"
     return False, "ningun CMD escucha en 0.0.0.0"
 
 
-def usuario_comun(ins):
+def usuario_comun(ins, _carpeta="."):
     usuarios = [resto.split()[0] for nombre, resto in ins if nombre == "USER"]
     if not usuarios:
         return False, "no hay USER: corre como root"
@@ -83,7 +87,7 @@ def usuario_comun(ins):
     return True, f"corre como {usuarios[-1]}"
 
 
-def sin_secretos(ins):
+def sin_secretos(ins, _carpeta="."):
     """Mira el NOMBRE de cada variable (no su valor): detecta una clave aunque el valor sea falso."""
     sospechosos = []
     for nombre, resto in ins:
@@ -95,10 +99,10 @@ def sin_secretos(ins):
     return True, "ningun ENV ni ARG con nombre de secreto"
 
 
-def ignora_lo_sensible(_ins):
-    texto = leer(".dockerignore")
+def ignora_lo_sensible(_ins, carpeta="."):
+    texto = leer(os.path.join(carpeta, ".dockerignore"))
     if texto is None:
-        return False, "no existe .dockerignore"
+        return False, f"no existe .dockerignore en {carpeta}"
     lineas = {ln.strip() for ln in texto.splitlines()}
     faltan = [e for e in IGNORAR_MINIMO if e not in lineas]
     if faltan:
@@ -106,7 +110,7 @@ def ignora_lo_sensible(_ins):
     return True, "excluye .env, .git y .venv"
 
 
-def con_salud(ins):
+def con_salud(ins, _carpeta="."):
     ok = any(nombre == "HEALTHCHECK" for nombre, _ in ins)
     return ok, "HEALTHCHECK declarado" if ok else "falta HEALTHCHECK"
 
@@ -128,9 +132,10 @@ def ejecutar(ruta):
         print(f"No se encontro {ruta}.")
         return False
     ins = instrucciones(texto)
+    carpeta = os.path.dirname(ruta) or "."
     cumplidas = 0
     for id_, descripcion, prueba in COMPROBACIONES:
-        ok, evidencia = prueba(ins)
+        ok, evidencia = prueba(ins, carpeta)
         estado = "PASA " if ok else "FALLA"
         print(f"{estado} {id_} {descripcion} -> {evidencia}")
         cumplidas += 1 if ok else 0

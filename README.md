@@ -12,6 +12,78 @@ Consulta → Recuperar (Chroma) → Filtro anti-inyección → Gemini (prompt v3
 
 Reglas de diseño: las decisiones y los cálculos (carga de ocupación, precios) viven en Python; el modelo solo lee documentos y redacta. Si el contexto no alcanza o no se puede citar, el servicio **deriva a revisión humana** en vez de inventar.
 
+> **Camino rápido con Docker Compose.** Las seis secciones siguientes bastan para levantar y comprobar la solución completa
+> (la API del copiloto y un panel de pruebas) sin conocer el código. Las secciones numeradas, más abajo, son el detalle del desarrollo.
+
+## Requisitos
+
+- **Docker con Compose.** Comprueba con `docker compose version`.
+- **Los puertos 8000 y 8080 libres** en tu equipo (la API y el panel). Ambos quedan publicados solo en `127.0.0.1`: únicamente tu equipo puede entrar, no la red.
+- Opcional, solo para los verificadores: Python 3.12 y `pip install -r requirements-dev.txt`.
+
+## Configuración
+
+1. Copia la plantilla de variables. En Windows (Símbolo del sistema): `copy .env.example .env`. En macOS o Linux: `cp .env.example .env`.
+2. Completa los valores en `.env`. Ese archivo **no se sube a git**; la plantilla `.env.example` sí, y no trae secretos.
+
+| Variable | Tipo | Qué hace |
+|---|---|---|
+| `GEMINI_API_KEY` | **secreto** | Clave de la API de Gemini (Google AI Studio). Puede quedar vacía: el servicio arranca igual. Nunca se escribe en el código, en `compose.yaml` ni en la imagen. |
+| `SERVICIO_SIMULADO` | configuración | `1` (valor por omisión): modelo y embeddings simulados, sin clave y sin costo. `0`: usa Gemini de verdad y exige `GEMINI_API_KEY`. |
+| `ENTORNO` | configuración | `desarrollo` (valor por omisión) o `produccion`. Solo se informa en `/salud`. |
+
+Para practicar deja `GEMINI_API_KEY` vacía y `SERVICIO_SIMULADO=1`. Cada persona usa su propia clave: nunca compartas tu `.env` por correo ni por mensaje.
+
+## Cómo arrancar
+
+```
+docker compose up -d --build
+```
+
+La primera vez construye las imágenes y tarda varios minutos. Al terminar, la solución queda en estas direcciones:
+
+- **API y su documentación:** http://127.0.0.1:8000/docs (estado del servicio en http://127.0.0.1:8000/salud)
+- **Panel de pruebas:** http://127.0.0.1:8080
+
+La API no tiene en el panel ninguna puerta para aprobar respuestas: la decisión del arquitecto se registra solo en la API (`POST /aprobaciones`).
+
+## Cómo comprobar que funciona
+
+1. `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`.
+2. Abre http://127.0.0.1:8000/salud: debe responder `"estado": "ok"` y `"modelo": "simulado"` (con `SERVICIO_SIMULADO=1`). Nunca muestra la clave.
+3. Abre http://127.0.0.1:8080. En el bloque 1 deja *Oficinas* y *1500* y pulsa **Calcular**: debe aparecer `"carga_total": 150.0` y `"uso_publico": true`.
+4. En el bloque 2 pulsa **Preguntar**: debe aparecer `"estado": "borrador_pendiente"` con una fuente citada.
+5. Opcional, los verificadores automáticos (desde la raíz del repositorio, con Docker abierto):
+
+```
+python verificar_dockerfile.py                        # 7 de 7 reglas (API)
+python verificar_dockerfile.py interfaz/Dockerfile    # 7 de 7 reglas (panel)
+python buscar_secretos.py copiloto-arquitectochile/api:0.2 copiloto-arquitectochile/interfaz:0.1   # 5 de 5
+python verificar_stack.py                             # 7 de 7: levanta, prueba los 19 casos de casos.py y apaga
+python verificar_entrega.py                           # 7 de 7: la entrega completa
+```
+
+## Cómo detener
+
+```
+docker compose down
+```
+
+Elimina los contenedores y la red del proyecto y deja las imágenes para la próxima vez. Los datos que la API escribe (`logs/`, `bandeja_salida/`) se pierden con ellos: un volumen con nombre los conservaría y queda pendiente para el despliegue en el servidor.
+
+## Problemas frecuentes
+
+- **`Bind for 127.0.0.1:8000 failed: port is already allocated`.** Otro programa o contenedor usa ese puerto. Deténlo (`docker ps` muestra los contenedores) o cambia el número de la izquierda en `ports` de `compose.yaml` y la dirección en este README.
+- **`/salud` dice `"modelo": "sin clave"`.** Pusiste `SERVICIO_SIMULADO=0` y falta `GEMINI_API_KEY` en `.env`. Complétala y recrea los contenedores con `docker compose up -d`.
+- **Cambié `.env` y no pasa nada.** Las variables se fijan al crear el contenedor: ejecuta `docker compose up -d --force-recreate`.
+- **El panel responde 502 `api_no_disponible`.** La API no está sana: mira `docker compose logs api`. Dentro de la red de Compose la dirección de la API es `http://api:8000`, nunca `localhost`.
+- **La primera construcción tarda mucho.** Es normal: instala Chroma, LangChain y LangGraph. Las siguientes reutilizan las capas.
+- **Nunca pegues la salida de `docker compose config` sin `--quiet`:** imprime los secretos ya resueltos.
+
+## Verificación cruzada
+
+El registro de la revisión de un par, que siguió solo este README, está en `docs/verificacion_cruzada.md`.
+
 ---
 
 ## 1. Instalación limpia
@@ -198,9 +270,26 @@ python verificar_imagen.py copiloto-arquitectochile:0.1 # 6 de 6 comprobaciones
 
 **Qué lleva la imagen:** `servicio/`, `src/` (los módulos del Módulo 2 que el servicio importa) y `corpus/`. **Qué no lleva:** claves, `.git`, entorno virtual, pruebas, documentación, índices de vectores ni la bandeja de respuestas.
 
-**Modelo simulado.** El verificador arranca el contenedor con `-e SERVICIO_SIMULADO=1`, que se entrega al ejecutar y no vive en la imagen, para que los 19 casos no necesiten clave ni tengan costo. La clave real de Gemini se entregará al contenedor desde fuera en el Bloque 38.
+**Modelo simulado.** El verificador arranca el contenedor con `-e SERVICIO_SIMULADO=1`, que se entrega al ejecutar y no vive en la imagen, para que los 19 casos no necesiten clave ni tengan costo. La clave real de Gemini se entrega desde fuera, al arrancar, y nunca vive en la imagen (ver la sección «Configuración» y la 14).
 
-**Dos límites conocidos.** Los datos que el contenedor escribe (`logs/`, `bandeja_salida/`, el índice) se pierden al eliminarlo: un volumen lo resolverá en el Bloque 38. Y `requirements.txt` incluye `uvloop` solo para Linux (`sys_platform != "win32"`), porque la lista original se generó en Windows y la imagen es Linux.
+**Dos límites conocidos.** Los datos que el contenedor escribe (`logs/`, `bandeja_salida/`, el índice) se pierden al eliminarlo: un volumen con nombre lo resolverá en el despliegue. Y `requirements.txt` incluye `uvloop` solo para Linux (`sys_platform != "win32"`), porque la lista original se generó en Windows y la imagen es Linux.
+
+## 14. Composición, secretos y verificación cruzada (Bloque 38)
+
+| Archivo | Para qué sirve |
+|---|---|
+| `compose.yaml` | describe los dos servicios (API e interfaz), sus puertos, variables y el orden de arranque |
+| `interfaz/main.py` y `interfaz/Dockerfile` | el panel de pruebas y la receta de su imagen (con su propio `interfaz/requirements.txt` y `.dockerignore`) |
+| `servicio/config.py` | lee la configuración desde el entorno **al usarla, nunca al importar**, y no revela la clave |
+| `.env.example` | los nombres de las variables, sin valores secretos (el `.env` real no se sube) |
+| `buscar_secretos.py` | 5 comprobaciones: ningún secreto en archivos, `.env` ignorado y no versionado, plantilla limpia, imágenes sin valores |
+| `verificar_stack.py` | levanta la composición en modo simulado, pasa 7 comprobaciones y siempre la apaga |
+| `verificar_entrega.py` | 7 comprobaciones sobre la entrega completa (composición, README, variables, puertos y registro de revisión) |
+| `docs/verificacion_cruzada.md` | el registro de la revisión de un par, con los hallazgos y la decisión del autor |
+
+**Regla:** la imagen se construye **sin secretos** y se arranca **con ellos**. Una clave puesta con `COPY`, `ENV` o `ARG` queda legible en la imagen y su historial; por eso la clave entra solo como variable de entorno al crear el contenedor.
+
+**Para el servidor** (`portal.arquitectochile.com` y similares) falta aún un control de acceso y límites de uso a la API, antes de exponerla fuera de `127.0.0.1`: hoy cualquiera que la alcance podría gastar la cuota de Gemini.
 
 ## Reglas del programa
 

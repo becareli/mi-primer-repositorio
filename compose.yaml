@@ -1,0 +1,26 @@
+# Composicion del copiloto de ArquitectoChile (Bloque 38): dos servicios que se levantan con un comando.
+#   docker compose up -d --build
+# Los secretos NO se escriben aqui: GEMINI_API_KEY se toma del archivo .env (que no se sube a git).
+name: copiloto-arquitectochile
+
+services:
+  api:
+    build: .
+    image: copiloto-arquitectochile/api:0.2
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}           # secreto: viene de .env; si falta, queda vacia
+      ENTORNO: ${ENTORNO:-desarrollo}               # configuracion: valor por omision "desarrollo"
+      SERVICIO_SIMULADO: ${SERVICIO_SIMULADO:-1}    # configuracion: 1 = sin Gemini y sin costo
+    ports:
+      - "127.0.0.1:8000:8000"                       # solo tu equipo puede entrar (no la red)
+
+  interfaz:
+    build: ./interfaz
+    image: copiloto-arquitectochile/interfaz:0.1
+    environment:
+      API_URL: http://api:8000                      # el NOMBRE del servicio, nunca localhost
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      api:
+        condition: service_healthy                  # la interfaz espera a que la API este sana

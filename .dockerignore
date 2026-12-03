@@ -11,3 +11,5 @@ vectorstore_simulado
 logs
 bandeja_salida
 presupuesto
+interfaz
+compose.yaml
