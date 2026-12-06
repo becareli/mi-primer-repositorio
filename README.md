@@ -49,10 +49,10 @@ La API no tiene en el panel ninguna puerta para aprobar respuestas: la decisión
 
 ## Cómo comprobar que funciona
 
-1. `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`.
+1. `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`. Justo después del `up` la interfaz puede figurar como `health: starting`: espera hasta 30 segundos y repite el comando.
 2. Abre http://127.0.0.1:8000/salud: debe responder `"estado": "ok"` y `"modelo": "simulado"` (con `SERVICIO_SIMULADO=1`). Nunca muestra la clave.
 3. Abre http://127.0.0.1:8080. En el bloque 1 deja *Oficinas* y *1500* y pulsa **Calcular**: debe aparecer `"carga_total": 150.0` y `"uso_publico": true`.
-4. En el bloque 2 pulsa **Preguntar**: debe aparecer `"estado": "borrador_pendiente"` con una fuente citada.
+4. En el bloque 2 pulsa **Preguntar**: debe aparecer `"estado": "borrador_pendiente"` con una fuente citada. En modo simulado el texto del borrador es siempre un marcador fijo ("Respuesta simulada: ..."): sirve para comprobar el recorrido completo, no para leer una respuesta real. La respuesta real exige `SERVICIO_SIMULADO=0` y una `GEMINI_API_KEY` propia.
 5. Opcional, los verificadores automáticos (desde la raíz del repositorio, con Docker abierto):
 
 ```
