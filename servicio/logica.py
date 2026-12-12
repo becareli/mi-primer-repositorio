@@ -12,11 +12,11 @@ import uuid
 
 from langgraph.types import Command
 
-from servicio import cadena, config, respaldo
+from servicio import cadena, config, respaldo, seguridad
 import indexar_corpus as ic
 import servicio_rag as rag
 from carga_ocupacion import calcular_carga, es_edificio_uso_publico
-from logging_rag import detectar_inyeccion, huella
+from logging_rag import huella
 
 ADVERTENCIA_EQUIPAMIENTO = (
     "Resultado orientativo: un edificio de uso público es un edificio destinado a equipamiento "
@@ -75,11 +75,13 @@ def _derivado(trace_id, mensaje):
 def responder(pregunta):
     """RF-01 y RF-02: borrador con norma citada, o derivación al arquitecto."""
     _preparar()
-    if detectar_inyeccion(pregunta):  # la pregunta intenta dar órdenes: no se llama al modelo
+    regla = seguridad.detectar_inyeccion(pregunta)
+    if regla:  # la pregunta intenta dar órdenes: no se llama al modelo
         trace_id = "trace-" + uuid.uuid4().hex[:8]
         token = rag.trace_id_var.set(trace_id)
         try:
-            rag.evento("pregunta_sospechosa", pregunta_len=len(pregunta), pregunta_huella=huella(pregunta))
+            rag.evento("pregunta_sospechosa", pregunta_len=len(pregunta), pregunta_huella=huella(pregunta),
+                       regla=regla)
         finally:
             rag.trace_id_var.reset(token)
         return _derivado(trace_id, "La consulta contiene instrucciones sospechosas y pasa a revisión del arquitecto.")

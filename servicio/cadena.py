@@ -14,10 +14,15 @@ import uuid
 
 import servicio_rag as rag
 import indexar_corpus as ic
+from servicio import fundamentacion, seguridad
 from servicio.contratos import ContratoIncumplido, Fragmento, Uso, exigir, fragmentos_de
 from logging_rag import filtrar_documentos_sospechosos, huella
 from recuperacion import formatear_contexto
 from registro_rag import TARIFA_ENTRADA_POR_MILLON, TARIFA_SALIDA_POR_MILLON, estimar_costo, medir
+
+
+SIN_RESPALDO = ("No pude verificar la respuesta contra las normas recuperadas. "
+                "Derivo la consulta a revision del Arquitecto Revisor Independiente.")
 
 
 def recuperar(pregunta, almacen, k=rag.K):
@@ -27,6 +32,12 @@ def recuperar(pregunta, almacen, k=rag.K):
     documentos = almacen.as_retriever(search_kwargs={"k": k}).invoke(pregunta)
     exigir(list, documentos, "almacen")
     limpios, descartados = filtrar_documentos_sospechosos(documentos)
+    for d in list(limpios):  # segunda mano de reglas (Bloque 43): las mismas que revisan la pregunta
+        regla = seguridad.detectar_inyeccion(d.page_content)
+        if regla:
+            limpios.remove(d)
+            descartados.append((d, [regla]))
+            rag.evento("fragmento_descartado", logging.WARNING, fuente=d.metadata.get("fuente"), regla=regla)
     exigir(list[Fragmento], fragmentos_de(limpios), "recuperar")  # guardia: cada trozo trae texto y fuente
     return limpios, descartados
 
@@ -91,7 +102,17 @@ def ejecutar(pregunta, simulado=False, directorio=None, k=rag.K, almacen=None, m
         mensajes, citas = construir_prompt(limpios, pregunta)
         with medir(tiempos, "generacion"):
             texto, uso = generar(mensajes, modelo)
-        empaque = empaquetar(texto, citas, uso)
+        exigir(str, texto, "generar")  # guardia antes de limpiar: lo que sale del modelo es texto
+        texto = seguridad.limpiar_salida(texto, internos=[rag.PROMPT_SISTEMA])  # 3a reja: la salida
+        problemas = fundamentacion.problemas_de_respaldo(
+            texto, [d.page_content + " " + d.metadata.get("fuente", "") for d in limpios], SIN_RESPALDO)
+        if problemas:  # el borrador dice algo que las normas recuperadas no respaldan: no sale
+            rag.evento("respuesta_sin_respaldo", logging.WARNING,
+                       codigos=",".join(codigo for codigo, _ in problemas))  # solo codigos, nunca el texto
+            empaque = {"respuesta": SIN_RESPALDO, "fuentes": [],
+                       "costo_usd": estimar_costo(uso, TARIFA_ENTRADA_POR_MILLON, TARIFA_SALIDA_POR_MILLON)}
+        else:
+            empaque = empaquetar(texto, citas, uso)
         if not empaque["fuentes"]:
             rag.evento("respuesta_sin_cita", logging.WARNING, respuesta_len=len(texto))
         resultado.update(empaque)
