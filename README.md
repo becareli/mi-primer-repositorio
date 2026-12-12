@@ -80,6 +80,15 @@ Elimina los contenedores y la red del proyecto y deja las imágenes para la pró
 - **La primera construcción tarda mucho.** Es normal: instala Chroma, LangChain y LangGraph. Las siguientes reutilizan las capas.
 - **Nunca pegues la salida de `docker compose config` sin `--quiet`:** imprime los secretos ya resueltos.
 
+## Limitaciones conocidas
+
+**Con el modelo y los embeddings simulados, el copiloto nunca deriva por falta de cobertura y no cita la norma correcta.**
+El servicio deriva una consulta al arquitecto solo cuando el modelo no cita ninguna fuente `[n]`. El modelo simulado cita
+siempre `[1]`, y la recuperación no aplica un umbral de relevancia: devuelve los trozos más cercanos aunque no tengan
+relación (los embeddings simulados no entienden significado). Por eso CA-02 y CA-03 de la ficha no pueden comprobarse en
+este modo. Escenarios MP-01 y MP-04 de `docs/matriz_pruebas.md`, clasificados como limitación. Se resuelve con modelo y
+embeddings reales; hasta entonces, cada respuesta pasa por la aprobación del arquitecto antes de salir (RF-04).
+
 ## Verificación cruzada
 
 El registro de la revisión de un par, que siguió solo este README, está en `docs/verificacion_cruzada.md`.
