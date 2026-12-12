@@ -12,7 +12,7 @@ import uuid
 
 from langgraph.types import Command
 
-from servicio import config
+from servicio import cadena, config
 import indexar_corpus as ic
 import servicio_rag as rag
 from carga_ocupacion import calcular_carga, es_edificio_uso_publico
@@ -81,7 +81,7 @@ def responder(pregunta):
             rag.trace_id_var.reset(token)
         return _derivado(trace_id, "La consulta contiene instrucciones sospechosas y pasa a revisión del arquitecto.")
 
-    resultado = rag.consultar(pregunta, simulado=_simulado())
+    resultado = cadena.ejecutar(pregunta, simulado=_simulado())
     if resultado["error"]:
         raise ServicioNoDisponible(resultado["error"])
     if not resultado["fuentes"]:  # sin cita válida o sin contexto confiable
