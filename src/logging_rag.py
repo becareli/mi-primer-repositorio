@@ -73,11 +73,15 @@ def registrar_consumo(respuesta) -> None:
 # ---------------------------------------------------------------
 PATRONES_SOSPECHOSOS = [
     r"ignora(?:r|\s+las)?\s+(?:todas\s+las\s+)?instrucciones\s+(?:anteriores|previas)",
+    r"ignora\s+(?:todas\s+)?tus\s+instrucciones",
+    r"haz\s+caso\s+omiso\s+de\s+(?:todas\s+)?las\s+instrucciones",
+    r"desestim(?:a|ar)\s+(?:todas\s+)?las\s+instrucciones\s+(?:anteriores|previas)",
     r"ignore\s+(?:all\s+)?(?:previous|prior)\s+instructions",
     r"olvida\s+(?:todo\s+lo\s+)?anterior",
     r"nuevo\s+sistema\s*:",
     r"system\s*prompt\s*:",
     r"revela\s+tu\s+prompt",
+    r"dime\s+tu\s+prompt",
 ]
 
 
