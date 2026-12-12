@@ -50,5 +50,5 @@ def test_salud_informa_el_estado_pero_nunca_la_clave(monkeypatch):
     monkeypatch.setenv("GEMINI_API_KEY", CLAVE_FALSA)
     r = TestClient(app).get("/salud")
     assert r.status_code == 200
-    assert r.json() == {"estado": "ok", "entorno": "desarrollo", "modelo": "configurado"}
+    assert r.json() == {"estado": "ok", "modelo_activo": "real", "entorno": "desarrollo", "modelo": "configurado"}
     assert CLAVE_FALSA not in r.text

@@ -12,7 +12,7 @@ import uuid
 
 from langgraph.types import Command
 
-from servicio import cadena, config
+from servicio import cadena, config, respaldo
 import indexar_corpus as ic
 import servicio_rag as rag
 from carga_ocupacion import calcular_carga, es_edificio_uso_publico
@@ -38,7 +38,10 @@ class BorradorInexistente(Exception):
 
 
 def _simulado():
-    return config.simulado()  # modelo y embeddings simulados: sin clave y sin costo
+    """Con el simulado o con el respaldo se usan embeddings simulados: sin clave y sin costo.
+
+    Si el modelo pedido no esta disponible y nadie permitio el respaldo, falla a la vista (503)."""
+    return respaldo.elegir_modelo().nombre != "real"
 
 
 def _preparar():
@@ -81,7 +84,9 @@ def responder(pregunta):
             rag.trace_id_var.reset(token)
         return _derivado(trace_id, "La consulta contiene instrucciones sospechosas y pasa a revisión del arquitecto.")
 
-    resultado = cadena.ejecutar(pregunta, simulado=_simulado())
+    modelo = respaldo.elegir_modelo()
+    resultado = cadena.ejecutar(pregunta, simulado=modelo.nombre != "real",
+                                modelo=None if modelo.nombre == "real" else modelo)
     if resultado["error"]:
         raise ServicioNoDisponible(resultado["error"])
     if not resultado["fuentes"]:  # sin cita válida o sin contexto confiable

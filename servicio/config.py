@@ -52,10 +52,33 @@ def modelo_configurado():
     return bool(os.environ.get("GEMINI_API_KEY"))
 
 
+def modelo_pedido():
+    """Que modelo se quiere usar: "simulado" o "real" (Bloque 41).
+
+    Si MODELO no esta definida se conserva la regla de siempre: SERVICIO_SIMULADO=1 pide el simulado
+    y, sin esa variable, se pide el real. Un valor desconocido NO se ignora en silencio: es un error."""
+    cargar_entorno()
+    pedido = os.environ.get("MODELO", "").strip().lower()
+    if pedido in ("simulado", "real"):
+        return pedido
+    if pedido:
+        raise ConfiguracionIncompleta("MODELO debe valer 'simulado' o 'real'.")
+    return "simulado" if simulado() else "real"
+
+
+def respaldo_permitido():
+    """El respaldo solo se activa si alguien lo permite a proposito: PERMITIR_RESPALDO=1."""
+    cargar_entorno()
+    return os.environ.get("PERMITIR_RESPALDO", "0") == "1"
+
+
 def estado_modelo():
     """Texto para /salud: 'simulado', 'configurado' o 'sin clave'."""
-    if simulado():
-        return "simulado"
+    try:
+        if modelo_pedido() == "simulado":
+            return "simulado"
+    except ConfiguracionIncompleta:
+        return "configuracion invalida"
     return "configurado" if modelo_configurado() else "sin clave"
 
 

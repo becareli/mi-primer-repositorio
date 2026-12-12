@@ -58,7 +58,7 @@ La API no tiene en el panel ninguna puerta para aprobar respuestas: la decisión
 ```
 python verificar_dockerfile.py                        # 7 de 7 reglas (API)
 python verificar_dockerfile.py interfaz/Dockerfile    # 7 de 7 reglas (panel)
-python buscar_secretos.py copiloto-arquitectochile/api:0.2 copiloto-arquitectochile/interfaz:0.1   # 5 de 5
+python buscar_secretos.py copiloto-arquitectochile/api:0.3 copiloto-arquitectochile/interfaz:0.1   # 5 de 5
 python verificar_stack.py                             # 7 de 7: levanta, prueba los 19 casos de casos.py y apaga
 python verificar_entrega.py                           # 7 de 7: la entrega completa
 ```

@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from servicio.contratos import ContratoIncumplido
+from servicio.respaldo import ModeloNoDisponible
 from servicio.logica import BorradorInexistente, ServicioNoDisponible
 
 logger = logging.getLogger("servicio")
@@ -52,6 +53,11 @@ async def servicio_no_disponible(request, exc):
     return error(503, "servicio_no_disponible", f"El servicio no pudo responder ahora: {exc}")
 
 
+async def modelo_no_disponible(request, exc):
+    """503: se pidio el modelo real, no esta disponible y nadie permitio el respaldo. Falla a la vista."""
+    return error(503, "modelo_no_disponible", f"El modelo no esta disponible: {exc}.")
+
+
 async def error_interno(request, exc):
     """500: una falla que nadie previó. Al cliente, lo mínimo; al registro, método, ruta y tipo."""
     if isinstance(exc, ContratoIncumplido):  # su mensaje es seguro: nombra el componente, nunca el valor
@@ -66,4 +72,5 @@ def registrar(app):
     app.add_exception_handler(StarletteHTTPException, error_http)
     app.add_exception_handler(BorradorInexistente, borrador_inexistente)
     app.add_exception_handler(ServicioNoDisponible, servicio_no_disponible)
+    app.add_exception_handler(ModeloNoDisponible, modelo_no_disponible)
     app.add_exception_handler(Exception, error_interno)

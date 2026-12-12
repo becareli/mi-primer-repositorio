@@ -5,8 +5,9 @@ Arranque (siempre desde la raíz del repositorio):
 Documentación: http://127.0.0.1:8000/docs
 """
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
 
-from servicio import config, logica
+from servicio import config, logica, respaldo
 from servicio.errores import registrar
 from servicio.esquemas import (
     Borrador, Consulta, Decision, ErrorRespuesta, Precalificacion, ResultadoDecision,
@@ -35,8 +36,17 @@ ERRORES = {
 
 @app.get("/salud", tags=["sistema"], summary="Comprobar el servicio")
 def salud():
-    """Dice si el servicio vive y si tiene modelo, sin revelar jamas la clave (Bloque 38)."""
-    return {"estado": "ok", "entorno": config.entorno(), "modelo": config.estado_modelo()}
+    """Dice si el servicio vive y QUE modelo atiende (simulado, respaldo o real), sin revelar jamas la clave.
+
+    Si el modelo pedido no esta disponible y no se permitio el respaldo responde 503: asi el control de
+    salud de Docker marca el contenedor como no sano y nadie ejecuta creyendo que hay un modelo."""
+    datos = {"entorno": config.entorno(), "modelo": config.estado_modelo()}
+    try:
+        activo = respaldo.elegir_modelo().nombre
+    except respaldo.ModeloNoDisponible as error:
+        return JSONResponse({"estado": "error", "modelo_activo": "ninguno", "motivo": str(error), **datos},
+                            status_code=503)
+    return {"estado": "ok", "modelo_activo": activo, **datos}
 
 
 @app.post("/consultas", response_model=Borrador, tags=["consultas"], summary="Consultar la norma",

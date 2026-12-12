@@ -6,11 +6,13 @@ name: copiloto-arquitectochile
 services:
   api:
     build: .
-    image: copiloto-arquitectochile/api:0.2
+    image: copiloto-arquitectochile/api:0.3
     environment:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}           # secreto: viene de .env; si falta, queda vacia
       ENTORNO: ${ENTORNO:-desarrollo}               # configuracion: valor por omision "desarrollo"
       SERVICIO_SIMULADO: ${SERVICIO_SIMULADO:-1}    # configuracion: 1 = sin Gemini y sin costo
+      MODELO: ${MODELO:-}                           # configuracion: simulado o real; vacio = lo decide SERVICIO_SIMULADO
+      PERMITIR_RESPALDO: ${PERMITIR_RESPALDO:-0}    # configuracion: 1 = un respaldo puede reemplazar al modelo real
     ports:
       - "127.0.0.1:8000:8000"                       # solo tu equipo puede entrar (no la red)
 
