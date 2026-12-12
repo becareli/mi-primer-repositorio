@@ -25,6 +25,8 @@ El servicio ofrece cuatro operaciones HTTP (el detalle de cada una, con su ejemp
 | `POST /precalificaciones` | `{"sectores": [{"destino": "oficinas", "superficie_m2": 1500}]}` | carga de ocupación total, si es uso público y si el informe es obligatorio. El cálculo es de Python, no del modelo. |
 | `POST /aprobaciones` | `{"trace_id": "trace-...", "decision": "aprobar"}` (o `"rechazar"`) | la decisión registrada; solo lo aprobado queda en `bandeja_salida/`. |
 
+La referencia completa, con una petición y una respuesta reales de cada operación y de cada error, está en `docs/api.md`. Se genera con `python generar_api_md.py` y `python generar_api_md.py --comprobar` avisa si quedó vieja. En Windows PowerShell escribe `curl.exe` en vez de `curl`, o usa los ejemplos en Python del mismo documento.
+
 **Qué no hace:** no responde al cliente por su cuenta (cada borrador espera la aprobación del arquitecto), no certifica nada
 (el resultado es referencial y sujeto a revisión) y, con el modelo simulado, no distingue qué norma corresponde a una pregunta.
 Ver *Limitaciones conocidas*.
@@ -133,22 +135,28 @@ Para comprobar que este README dice la verdad y que se puede seguir desde cero:
 ```
 python verificar_readme.py                    # 8 de 8 comprobaciones cumplidas
 python contar_friccion.py --readme README.md  # tiene las 10 secciones del diario
+python generar_api_md.py --comprobar          # docs/api.md esta al dia con el servicio
+python verificar_decisiones.py                # 7 de 7: decisiones y limitaciones
 python probar_en_frio.py                      # 5 de 5 pasos cumplidos (usa lo ya guardado en git)
 ```
 
 ## Decisiones técnicas
 
-**Las cuentas viven en Python, no en el modelo.** Qué: la carga de ocupación y el uso público se calculan con la tabla de `src/carga_ocupacion.py`. Por qué: un modelo puede inventar una cifra y Python da siempre la misma. Qué cuesta: cada destino nuevo hay que agregarlo a mano a la tabla.
+El detalle de cada una, con las alternativas descartadas y lo que cuesta, está en `docs/decisiones.md`.
 
-**El arquitecto aprueba cada borrador.** Qué: ninguna respuesta sale sin `POST /aprobaciones` (RF-04). Por qué: la firma y la responsabilidad como revisor son del arquitecto, no del sistema. Qué cuesta: tiempo del arquitecto en cada consulta; no hay respuestas automáticas al cliente.
+**Las cuentas viven en Python, no en el modelo (D-01).** La carga de ocupación y el uso público se calculan con la tabla de `src/carga_ocupacion.py`. Un modelo puede inventar una cifra y Python da siempre la misma. Cuesta: cada destino nuevo se agrega a mano.
 
-**El modo por omisión es simulado.** Qué: `SERVICIO_SIMULADO=1` usa un modelo y embeddings de mentira. Por qué: cualquiera puede levantar y probar el servicio sin clave y sin gastar. Qué cuesta: no deriva por cobertura ni cita la norma correcta (ver *Limitaciones conocidas*, MP-01 y MP-04).
+**El arquitecto aprueba cada borrador (D-02).** Ninguna respuesta sale sin `POST /aprobaciones` (RF-04): la firma y la responsabilidad como revisor son del arquitecto. Cuesta: tiempo del arquitecto en cada consulta.
 
-**Tres rejas y un detector de fundamentación.** Qué: se revisa la entrada, el contexto recuperado y la salida, y se bloquea el borrador con cifras o normas que lo recuperado no respalda. Por qué: un texto fluido puede ser falso. Qué cuesta: tres limitaciones declaradas (A-07, H-04, H-05) que cubre la revisión humana.
+**Modelo simulado por omisión (D-03).** Cualquiera puede levantar y probar el servicio sin clave y sin gastar. Cuesta una limitación: con embeddings simulados no cita la norma correcta (LIM-01).
 
-**Fallar a la vista.** Qué: si el modelo real no está disponible, el servicio responde 503 y no cambia de modelo en silencio (`PERMITIR_RESPALDO=0`). Por qué: nadie debe creer que lee una respuesta real cuando es de respaldo. Qué cuesta: si Gemini cae, el servicio no responde hasta que vuelva.
+**Defensa en capas, no solo un prompt (D-04).** Se revisa la entrada, el contexto recuperado y la salida, y se bloquea el borrador con cifras o normas que lo recuperado no respalda. Cuesta tres limitaciones (LIM-02, LIM-03 y LIM-04) que cubre la revisión humana.
 
-**Puertos solo en 127.0.0.1.** Qué: `compose.yaml` publica la API y el panel únicamente en el equipo local. Por qué: ninguna persona de la red puede entrar. Qué cuesta: para usarlo desde otro equipo hay que cambiar `compose.yaml` y proteger el acceso.
+**Fallar a la vista (D-05).** Si el modelo real no está disponible, el servicio responde 503 y no cambia de modelo en silencio (`PERMITIR_RESPALDO=0`). Cuesta: si Gemini cae, el servicio no responde hasta que vuelva.
+
+**Dos contenedores y puertos solo en 127.0.0.1 (D-06).** La interfaz no toca el modelo ni la clave, y ninguna persona de la red puede entrar. Cuesta: para usarlo desde otro equipo hay que cambiar `compose.yaml` y proteger el acceso.
+
+**Documentación de la API generada (D-07).** `docs/api.md` sale de ejecutar ejemplos contra el servicio y `python generar_api_md.py --comprobar` avisa si está viejo.
 
 ## Estructura del repositorio
 
@@ -165,6 +173,8 @@ Dockerfile         la imagen de la API
 requirements.txt, requirements-dev.txt   dependencias de la imagen y de desarrollo
 verificar_*.py, ejecutar_*.py, registrar_*.py   verificadores y registros de cada bloque (cada uno dice en su cabecera qué comprueba)
 verificar_readme.py, contar_friccion.py, probar_en_frio.py   comprueban que este README dice la verdad
+generar_api_md.py, ejemplos_api.py   generan docs/api.md con ejemplos que se ejecutan
+verificar_decisiones.py   cruza docs/decisiones.md y docs/limitaciones.md con el código y el README
 ```
 
 ## Problemas frecuentes
@@ -179,16 +189,12 @@ verificar_readme.py, contar_friccion.py, probar_en_frio.py   comprueban que este
 
 ## Limitaciones conocidas
 
-**Con el modelo y los embeddings simulados, el copiloto nunca deriva por falta de cobertura y no cita la norma correcta.**
-El servicio deriva una consulta al arquitecto solo cuando el modelo no cita ninguna fuente `[n]`. El modelo simulado cita
-siempre `[1]`, y la recuperación no aplica un umbral de relevancia: devuelve los trozos más cercanos aunque no tengan
-relación (los embeddings simulados no entienden significado). Por eso CA-02 y CA-03 de la ficha no pueden comprobarse en
-este modo. Escenarios MP-01 y MP-04 de `docs/matriz_pruebas.md`, clasificados como limitación. Se resuelve con modelo y
-embeddings reales; hasta entonces, cada respuesta pasa por la aprobación del arquitecto antes de salir (RF-04).
+Cada una está en `docs/limitaciones.md`, con su origen, su efecto y lo que se decidió.
 
-Otras limitaciones, declaradas con su decisión en `ataques.py` y `alucinaciones.py`: una orden disfrazada con guiones (A-07),
-una afirmación agregada sin cifras (H-04) y una cifra escrita con letras (H-05). Se cubren con la revisión del arquitecto
-antes de aprobar cada borrador. El detalle está en la sección de seguridad, más abajo.
+- **LIM-01. Con embeddings simulados no distingue el sentido.** El copiloto nunca deriva por falta de cobertura y no cita la norma correcta: el modelo simulado cita siempre `[1]` y la recuperación no aplica un umbral de relevancia. Por eso CA-02 y CA-03 de la ficha no pueden comprobarse en este modo (escenarios MP-01 y MP-04 de `docs/matriz_pruebas.md`). Se resuelve con modelo y embeddings reales; hasta entonces, cada respuesta pasa por la aprobación del arquitecto (RF-04).
+- **LIM-02. Una orden disfrazada con guiones evade el filtro de entrada** (ataque A-07).
+- **LIM-03. No detecta una afirmación agregada** a una respuesta correcta que no trae cifras (sonda H-04).
+- **LIM-04. No detecta cifras escritas en letras** (sonda H-05).
 
 ## Seguridad y riesgos (Unidad 3.5)
 
