@@ -89,6 +89,30 @@ relación (los embeddings simulados no entienden significado). Por eso CA-02 y C
 este modo. Escenarios MP-01 y MP-04 de `docs/matriz_pruebas.md`, clasificados como limitación. Se resuelve con modelo y
 embeddings reales; hasta entonces, cada respuesta pasa por la aprobación del arquitecto antes de salir (RF-04).
 
+## Seguridad y riesgos (Unidad 3.5)
+
+Tres rejas protegen el copiloto, y cada una se ensaya con un modelo de mentira que obedece o que inventa:
+la **entrada** (`servicio/seguridad.py` revisa la pregunta antes de llamar al modelo), el **contexto**
+(`cadena.recuperar` descarta los trozos del manual que traen órdenes) y la **salida** (se tapan instrucciones
+internas y claves, y `servicio/fundamentacion.py` bloquea el borrador que trae una cifra, una norma o una cita
+que las normas recuperadas no respaldan; en ese caso se deriva al arquitecto).
+
+Los registros guardan largo, huella y nombre de la regla, nunca el texto de la pregunta ni de la respuesta.
+
+| Qué se comprueba | Comando | Resultado esperado |
+|---|---|---|
+| Ataques, alucinaciones y fugas | `python verificar_mitigaciones.py` | 17 de 17, 3 limitaciones declaradas |
+| Solo la reja de salida | `python verificar_mitigaciones.py --solo-salida` | 2 de 2 |
+| Sondas de alucinación | `python registrar_alucinaciones.py` | Detectadas: 3 de 5 |
+| Matriz de riesgos | `python verificar_riesgos.py` | 6 de 6 |
+
+**Lo que no ven las rejas** (limitaciones declaradas, con su decisión en `ataques.py` y `alucinaciones.py`):
+una orden disfrazada con guiones (A-07), una afirmación agregada sin cifras (H-04) y una cifra escrita con letras
+(H-05). Las dos últimas se cubren con revisión manual: el arquitecto lee cada borrador antes de aprobarlo y contrasta
+20 borradores por semana con la norma citada. El detector tampoco dice que una respuesta sea verdadera: dice que sus
+cifras y normas están en lo recuperado. La matriz de riesgos completa, con riesgo inherente y residual, está en
+`docs/matriz_riesgos.md` y el registro de alucinaciones en `docs/registro_alucinaciones.md`.
+
 ## Verificación cruzada
 
 El registro de la revisión de un par, que siguió solo este README, está en `docs/verificacion_cruzada.md`.
