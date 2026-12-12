@@ -170,7 +170,7 @@ def seccion_ejemplo(cliente, ej, folios, carpeta):
     if nota:
         lineas += [nota, ""]
     lineas += ["```", curl(ej, cuerpo), "```", "",
-               "En Windows PowerShell, o si prefieres Python:", "",
+               "En Windows PowerShell, o si prefieres Python (`httpx2` se instala con `pip install -r requirements.txt`):", "",
                "```", python_de(ej, cuerpo), "```", "",
                f"Respuesta: estado **{estado}**.", "", "```json", texto, "```", ""]
     return lineas
@@ -226,6 +226,9 @@ def seccion_errores(spec):
     for nombre, e in esquema["properties"].items():
         descripcion = e.get("description", "")
         lineas.append(f"| `{nombre}` | {descripcion} |")
+    lineas += ["", "Dos errores los lanza el propio framework y siguen la misma forma: una ruta que no existe responde 404 "
+               "con `no_encontrado`, y un método que la ruta no admite (por ejemplo GET en `/consultas`) responde 405 con "
+               "`metodo_no_permitido`. Su `mensaje` viene en inglés."]
     return lineas + [""]
 
 

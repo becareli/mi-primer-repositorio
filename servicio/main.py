@@ -56,7 +56,8 @@ def consultar(consulta: Consulta):
     """Devuelve un borrador con la norma citada y su estado de verificación.
 
     Si no hay cita válida o el contexto no es confiable, la consulta se deriva al
-    arquitecto y no se genera borrador.
+    arquitecto y no se genera borrador. Con el modelo simulado no se deriva por falta de
+    cobertura: una pregunta fuera de tema recibe igual un borrador con una cita (LIM-01).
     """
     return logica.responder(consulta.pregunta)
 
@@ -75,5 +76,6 @@ def precalificar(precalificacion: Precalificacion):
           responses={404: ERRORES[404], 422: ERRORES[422]})
 def decidir(decision: Decision):
     """Registra la decisión del arquitecto sobre un borrador pendiente. Solo un borrador
-    aprobado queda en bandeja_salida/ listo para enviar al cliente."""
+    aprobado queda en bandeja_salida/ listo para enviar al cliente. Un folio ya resuelto
+    responde 404, igual que uno que no existe."""
     return logica.decidir(decision.trace_id, decision.decision)

@@ -54,6 +54,6 @@ SALUD_CAMPOS = {
     "estado": "ok si hay un modelo que pueda responder; error si no.",
     "modelo_activo": "Modelo que atiende ahora: simulado, respaldo o real. Con estado error, ninguno.",
     "entorno": "Valor de ENTORNO: desarrollo o produccion.",
-    "modelo": "configurado si hay GEMINI_API_KEY; sin clave si no. Nunca muestra la clave.",
+    "modelo": "simulado con el modelo simulado; con el modelo real, configurado si hay GEMINI_API_KEY y sin clave si no. Nunca muestra la clave.",
     "motivo": "Solo con estado error: por qué no hay modelo.",
 }

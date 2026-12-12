@@ -156,8 +156,12 @@ RIESGOS = [
         "impacto": 5,
         "mitigacion": "El calculo lo hace Python (tabla OGUC 4.2.4), nunca el modelo",
         "evidencia": ["matriz:MP-06", "matriz:MP-11", "pruebas:tests/parciales/test_carga.py"],
-        "estado": "verificada",
+        "estado": "parcial",
         "residual": {"probabilidad": 1, "impacto": 5},
+        "limites": ["O-06"],
+        "nota": "El uso publico se decide solo por la carga, sin mirar el destino (LIM-05)",
+        "supervision": "Patricio confirma el destino antes de comunicar el resultado y contrasta la regla "
+                       "para viviendas con la norma antes de ofrecer el copiloto a clientes",
     },
     {
         "id": "R-11",

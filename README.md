@@ -20,7 +20,7 @@ El servicio ofrece cuatro operaciones HTTP (el detalle de cada una, con su ejemp
 
 | Operación | Qué recibe | Qué devuelve |
 |---|---|---|
-| `GET /salud` | nada | `estado`, `modelo` (simulado, real o sin clave) y `entorno`. Nunca muestra la clave. |
+| `GET /salud` | nada | `estado`, `modelo_activo` (el modelo que responde: simulado, respaldo o real), `modelo` (simulado, configurado o sin clave) y `entorno`. Nunca muestra la clave. |
 | `POST /consultas` | `{"pregunta": "..."}`, entre 3 y 1000 caracteres | un borrador con las normas citadas (`borrador_pendiente`) o la derivación al arquitecto (`derivado_al_arquitecto`), más un folio `trace_id` con la forma `trace-1a2b3c4d`. |
 | `POST /precalificaciones` | `{"sectores": [{"destino": "oficinas", "superficie_m2": 1500}]}` | carga de ocupación total, si es uso público y si el informe es obligatorio. El cálculo es de Python, no del modelo. |
 | `POST /aprobaciones` | `{"trace_id": "trace-...", "decision": "aprobar"}` (o `"rechazar"`) | la decisión registrada; solo lo aprobado queda en `bandeja_salida/`. |
@@ -34,7 +34,7 @@ Ver *Limitaciones conocidas*.
 ## Requisitos
 
 - **Docker con Compose**, para la solución completa. Comprueba con `docker compose version`.
-- **Python 3.12**, para instalar el entorno de desarrollo y correr las pruebas sin Docker (`python --version`).
+- **Python 3.12**, para instalar el entorno de desarrollo y correr las pruebas sin Docker (`python --version`). En Linux también funcionó con la 3.13.
 - **Los puertos 8000 y 8080 libres** en tu equipo (la API y el panel). Ambos quedan publicados solo en `127.0.0.1`: únicamente tu equipo puede entrar, no la red.
 
 ## Instalación para desarrollo
@@ -88,7 +88,9 @@ La primera vez construye las imágenes y tarda varios minutos. Al terminar, la s
 - **API y su documentación:** http://127.0.0.1:8000/docs (estado del servicio en http://127.0.0.1:8000/salud)
 - **Panel de pruebas:** http://127.0.0.1:8080
 
-Sin Docker, solo la API, con el entorno de desarrollo instalado y el `.env` copiado:
+Si `docker ps` dice que no puede conectarse, Docker no está en marcha: en Windows y macOS abre Docker Desktop; en Linux inicia el servicio de Docker. O sigue sin Docker.
+
+Sin Docker solo se levanta la API: no hay panel de pruebas ni contenedores. Necesitas el entorno de desarrollo instalado (sección *Instalación para desarrollo*) y el `.env` copiado; el servicio lo lee solo, no hace falta exportar variables:
 
 ```
 python -m uvicorn servicio.main:app --host 127.0.0.1 --port 8000
@@ -101,7 +103,7 @@ La API no tiene en el panel ninguna puerta para aprobar respuestas: la decisión
 1. Abre http://127.0.0.1:8000/salud: debe responder `"estado": "ok"` y `"modelo": "simulado"` (con `SERVICIO_SIMULADO=1`). Nunca muestra la clave.
 2. Con Docker: `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`. Justo después del `up` la interfaz puede figurar como `health: starting`: espera hasta 30 segundos y repite el comando.
 3. Con Docker, abre http://127.0.0.1:8080. En el bloque 1 deja *Oficinas* y *1500* y pulsa **Calcular**: debe aparecer `"carga_total": 150.0` y `"uso_publico": true`.
-4. En el bloque 2 pulsa **Preguntar**: debe aparecer `"estado": "borrador_pendiente"` con una fuente citada. En modo simulado el texto del borrador es siempre un marcador fijo ("Respuesta simulada: ..."): es lo esperado, sirve para comprobar el recorrido completo, no para leer una respuesta real. La respuesta real exige `SERVICIO_SIMULADO=0` y una `GEMINI_API_KEY` propia.
+4. En el bloque 2 pulsa **Preguntar**: debe aparecer `"estado": "borrador_pendiente"` con una fuente citada. En modo simulado el texto del borrador es siempre un marcador fijo ("Respuesta simulada: ..."): es lo esperado, sirve para comprobar el recorrido completo, no para leer una respuesta real. En modo simulado lo único que se puede comprobar es `borrador_pendiente`, un folio y una fuente citada; la fuente es el primer fragmento que recupera, puede cambiar de una pregunta a otra y no significa que sea la norma correcta (LIM-01). La respuesta real exige `SERVICIO_SIMULADO=0` y una `GEMINI_API_KEY` propia.
 5. Opcional, los verificadores automáticos (desde la raíz del repositorio, con Docker abierto):
 
 ```
@@ -195,6 +197,7 @@ Cada una está en `docs/limitaciones.md`, con su origen, su efecto y lo que se d
 - **LIM-02. Una orden disfrazada con guiones evade el filtro de entrada** (ataque A-07).
 - **LIM-03. No detecta una afirmación agregada** a una respuesta correcta que no trae cifras (sonda H-04).
 - **LIM-04. No detecta cifras escritas en letras** (sonda H-05).
+- **LIM-05. El uso público se decide solo por la carga, sin mirar el destino** (hallazgo O-06 de la prueba de transferencia).
 
 ## Seguridad y riesgos (Unidad 3.5)
 
@@ -227,6 +230,8 @@ El registro de la revisión de un par, que siguió solo este README, está en `d
 ---
 
 ## 1. Instalación limpia
+
+> Esta sección es el detalle del Bloque 1: usa el modelo real (pide una clave) y comandos de Windows. Para probar el servicio sin clave, sigue *Cómo arrancar* y *Cómo comprobar*.
 
 ```bash
 git clone https://github.com/becareli/mi-primer-repositorio.git

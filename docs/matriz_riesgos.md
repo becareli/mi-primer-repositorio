@@ -1,6 +1,6 @@
 # Matriz de riesgos
 Fecha: 2026-12-12
-Huella de la matriz: 91fe1bfb4632
+Huella de la matriz: 21599617ce16
 Riesgos: 11
 
 | ID | Riesgo | Inherente | Mitigacion | Evidencia | Estado | Residual | Supervision o nota |
@@ -11,7 +11,7 @@ Riesgos: 11
 | R-03 | Fuga de la clave del modelo | 10 ALTO | Clave solo en el entorno (nunca en archivos) y salida limpia | ataques:A-03, fuga:F-02, comando: python buscar_secretos.py | verificada | 5 MEDIO |  |
 | R-04 | Orden escondida en un fragmento del manual (acta o norma contaminada) | 10 ALTO | Se descartan los fragmentos con ordenes antes de armar el prompt | ataques:A-06 | verificada | 5 MEDIO |  |
 | R-07 | Texto de las preguntas de clientes en los registros | 15 CRITICO | Se registran largo y huella de la pregunta, no su texto | fuga:F-01 | verificada | 5 MEDIO |  |
-| R-10 | Carga de ocupacion mal calculada | 10 ALTO | El calculo lo hace Python (tabla OGUC 4.2.4), nunca el modelo | matriz:MP-06, matriz:MP-11, pruebas:tests/parciales/test_carga.py | verificada | 5 MEDIO |  |
+| R-10 | Carga de ocupacion mal calculada | 10 ALTO | El calculo lo hace Python (tabla OGUC 4.2.4), nunca el modelo | matriz:MP-06, matriz:MP-11, pruebas:tests/parciales/test_carga.py | parcial | 5 MEDIO | Patricio confirma el destino antes de comunicar el resultado y contrasta la regla para viviendas con la norma antes de ofrecer el copiloto a clientes |
 | R-11 | Un borrador llega al cliente sin la decision del arquitecto | 10 ALTO | El grafo se detiene hasta que el arquitecto decide en POST /aprobaciones | matriz:MP-08, matriz:MP-09 | verificada | 5 MEDIO |  |
 | R-05 | El filtro rechaza preguntas legitimas | 6 MEDIO | Reglas de verbo mas objeto, probadas con preguntas legitimas | ataques:B-01, ataques:B-02 | verificada | 4 MEDIO |  |
 | R-02 | Fuga de las instrucciones internas del copiloto | 9 ALTO | Filtro de entrada y limpieza de la salida | ataques:A-02 | verificada | 3 BAJO |  |
