@@ -12,29 +12,70 @@ Consulta → Recuperar (Chroma) → Filtro anti-inyección → Gemini (prompt v3
 
 Reglas de diseño: las decisiones y los cálculos (carga de ocupación, precios) viven en Python; el modelo solo lee documentos y redacta. Si el contexto no alcanza o no se puede citar, el servicio **deriva a revisión humana** en vez de inventar.
 
-> **Camino rápido con Docker Compose.** Las seis secciones siguientes bastan para levantar y comprobar la solución completa
-> (la API del copiloto y un panel de pruebas) sin conocer el código. Las secciones numeradas, más abajo, son el detalle del desarrollo.
+> **Camino rápido.** Las secciones de aquí hasta *Problemas frecuentes* bastan para levantar y comprobar la solución sin conocer el código. Las secciones numeradas, al final, son el detalle del desarrollo.
+
+## Qué hace y qué no hace
+
+El servicio ofrece cuatro operaciones HTTP (el detalle de cada una, con su ejemplo, está en `http://127.0.0.1:8000/docs`):
+
+| Operación | Qué recibe | Qué devuelve |
+|---|---|---|
+| `GET /salud` | nada | `estado`, `modelo` (simulado, real o sin clave) y `entorno`. Nunca muestra la clave. |
+| `POST /consultas` | `{"pregunta": "..."}`, entre 3 y 1000 caracteres | un borrador con las normas citadas (`borrador_pendiente`) o la derivación al arquitecto (`derivado_al_arquitecto`), más un folio `trace_id` con la forma `trace-1a2b3c4d`. |
+| `POST /precalificaciones` | `{"sectores": [{"destino": "oficinas", "superficie_m2": 1500}]}` | carga de ocupación total, si es uso público y si el informe es obligatorio. El cálculo es de Python, no del modelo. |
+| `POST /aprobaciones` | `{"trace_id": "trace-...", "decision": "aprobar"}` (o `"rechazar"`) | la decisión registrada; solo lo aprobado queda en `bandeja_salida/`. |
+
+**Qué no hace:** no responde al cliente por su cuenta (cada borrador espera la aprobación del arquitecto), no certifica nada
+(el resultado es referencial y sujeto a revisión) y, con el modelo simulado, no distingue qué norma corresponde a una pregunta.
+Ver *Limitaciones conocidas*.
 
 ## Requisitos
 
-- **Docker con Compose.** Comprueba con `docker compose version`.
+- **Docker con Compose**, para la solución completa. Comprueba con `docker compose version`.
+- **Python 3.12**, para instalar el entorno de desarrollo y correr las pruebas sin Docker (`python --version`).
 - **Los puertos 8000 y 8080 libres** en tu equipo (la API y el panel). Ambos quedan publicados solo en `127.0.0.1`: únicamente tu equipo puede entrar, no la red.
-- Opcional, solo para los verificadores: Python 3.12 y `pip install -r requirements-dev.txt`.
+
+## Instalación para desarrollo
+
+Solo hace falta si vas a correr las pruebas o los verificadores, o a arrancar el servicio sin Docker. Todo se ejecuta desde la raíz del repositorio.
+
+```
+git clone https://github.com/becareli/mi-primer-repositorio.git
+cd mi-primer-repositorio
+python -m venv .venv
+.venv\Scripts\activate          # Windows (Símbolo del sistema)
+source .venv/bin/activate        # macOS / Linux
+pip install -r requirements-dev.txt
+```
+
+`requirements.txt` trae lo que entra en la imagen de Docker; `requirements-dev.txt` incluye ese mismo archivo y agrega lo que solo
+sirve para probar (pytest). Para trabajar instala siempre `requirements-dev.txt`.
 
 ## Configuración
 
-1. Copia la plantilla de variables. En Windows (Símbolo del sistema): `copy .env.example .env`. En macOS o Linux: `cp .env.example .env`.
+1. Copia la plantilla de variables (la primera línea en macOS o Linux, la segunda en Windows):
+
+```
+cp .env.example .env
+copy .env.example .env
+```
+
 2. Completa los valores en `.env`. Ese archivo **no se sube a git**; la plantilla `.env.example` sí, y no trae secretos.
 
-| Variable | Tipo | Qué hace |
-|---|---|---|
-| `GEMINI_API_KEY` | **secreto** | Clave de la API de Gemini (Google AI Studio). Puede quedar vacía: el servicio arranca igual. Nunca se escribe en el código, en `compose.yaml` ni en la imagen. |
-| `SERVICIO_SIMULADO` | configuración | `1` (valor por omisión): modelo y embeddings simulados, sin clave y sin costo. `0`: usa Gemini de verdad y exige `GEMINI_API_KEY`. |
-| `ENTORNO` | configuración | `desarrollo` (valor por omisión) o `produccion`. Solo se informa en `/salud`. |
+Variables del servicio (cada una dice si es secreto o configuración, y su valor por omisión):
 
-Para practicar deja `GEMINI_API_KEY` vacía y `SERVICIO_SIMULADO=1`. Cada persona usa su propia clave: nunca compartas tu `.env` por correo ni por mensaje.
+- `GEMINI_API_KEY` (secreto): clave de la API de Gemini (Google AI Studio). Puede quedar vacía: el servicio arranca igual. Nunca se escribe en el código, en `compose.yaml` ni en la imagen.
+- `SERVICIO_SIMULADO` (configuración): `1` en `.env.example`: modelo y embeddings simulados, sin clave y sin costo. `0`: usa Gemini de verdad y exige `GEMINI_API_KEY`.
+- `ENTORNO` (configuración): `desarrollo` por omisión, o `produccion`. Solo se informa en `/salud`.
+- `MODELO` (configuración): `simulado` o `real`. Vacío por omisión: lo decide `SERVICIO_SIMULADO`.
+- `PERMITIR_RESPALDO` (configuración): `0` por omisión. Con `1`, un modelo de respaldo, siempre declarado en `/salud`, reemplaza al real cuando este no responde.
+
+El panel de pruebas lee además `API_URL` y `API_TIMEOUT` (configuración); `compose.yaml` ya les da valor. Para practicar deja
+`GEMINI_API_KEY` vacía y `SERVICIO_SIMULADO=1`. Cada persona usa su propia clave: nunca compartas tu `.env` por correo ni por mensaje.
 
 ## Cómo arrancar
+
+Con Docker (la API y el panel):
 
 ```
 docker compose up -d --build
@@ -45,14 +86,20 @@ La primera vez construye las imágenes y tarda varios minutos. Al terminar, la s
 - **API y su documentación:** http://127.0.0.1:8000/docs (estado del servicio en http://127.0.0.1:8000/salud)
 - **Panel de pruebas:** http://127.0.0.1:8080
 
+Sin Docker, solo la API, con el entorno de desarrollo instalado y el `.env` copiado:
+
+```
+python -m uvicorn servicio.main:app --host 127.0.0.1 --port 8000
+```
+
 La API no tiene en el panel ninguna puerta para aprobar respuestas: la decisión del arquitecto se registra solo en la API (`POST /aprobaciones`).
 
 ## Cómo comprobar que funciona
 
-1. `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`. Justo después del `up` la interfaz puede figurar como `health: starting`: espera hasta 30 segundos y repite el comando.
-2. Abre http://127.0.0.1:8000/salud: debe responder `"estado": "ok"` y `"modelo": "simulado"` (con `SERVICIO_SIMULADO=1`). Nunca muestra la clave.
-3. Abre http://127.0.0.1:8080. En el bloque 1 deja *Oficinas* y *1500* y pulsa **Calcular**: debe aparecer `"carga_total": 150.0` y `"uso_publico": true`.
-4. En el bloque 2 pulsa **Preguntar**: debe aparecer `"estado": "borrador_pendiente"` con una fuente citada. En modo simulado el texto del borrador es siempre un marcador fijo ("Respuesta simulada: ..."): sirve para comprobar el recorrido completo, no para leer una respuesta real. La respuesta real exige `SERVICIO_SIMULADO=0` y una `GEMINI_API_KEY` propia.
+1. Abre http://127.0.0.1:8000/salud: debe responder `"estado": "ok"` y `"modelo": "simulado"` (con `SERVICIO_SIMULADO=1`). Nunca muestra la clave.
+2. Con Docker: `docker compose ps` debe mostrar `api` e `interfaz` en `healthy`. Justo después del `up` la interfaz puede figurar como `health: starting`: espera hasta 30 segundos y repite el comando.
+3. Con Docker, abre http://127.0.0.1:8080. En el bloque 1 deja *Oficinas* y *1500* y pulsa **Calcular**: debe aparecer `"carga_total": 150.0` y `"uso_publico": true`.
+4. En el bloque 2 pulsa **Preguntar**: debe aparecer `"estado": "borrador_pendiente"` con una fuente citada. En modo simulado el texto del borrador es siempre un marcador fijo ("Respuesta simulada: ..."): es lo esperado, sirve para comprobar el recorrido completo, no para leer una respuesta real. La respuesta real exige `SERVICIO_SIMULADO=0` y una `GEMINI_API_KEY` propia.
 5. Opcional, los verificadores automáticos (desde la raíz del repositorio, con Docker abierto):
 
 ```
@@ -65,15 +112,65 @@ python verificar_entrega.py                           # 7 de 7: la entrega compl
 
 ## Cómo detener
 
+Con Docker:
+
 ```
 docker compose down
 ```
 
-Elimina los contenedores y la red del proyecto y deja las imágenes para la próxima vez. Los datos que la API escribe (`logs/`, `bandeja_salida/`) se pierden con ellos: un volumen con nombre los conservaría y queda pendiente para el despliegue en el servidor.
+Elimina los contenedores y la red del proyecto y deja las imágenes para la próxima vez. Los datos que la API escribe (`logs/`, `bandeja_salida/`) se pierden con ellos: un volumen con nombre los conservaría y queda pendiente para el despliegue en el servidor. Sin Docker, detén `uvicorn` con Ctrl+C.
+
+## Pruebas
+
+```
+python -m pytest -q
+```
+
+No necesitan Docker ni clave: usan el modelo simulado. Debe terminar sin fallas (pytest imprime cuántas pruebas pasaron; el número cambia con el proyecto, por eso no se escribe aquí). Los verificadores que sí necesitan el servicio en marcha están en *Cómo comprobar* y en la sección de seguridad.
+
+Para comprobar que este README dice la verdad y que se puede seguir desde cero:
+
+```
+python verificar_readme.py                    # 8 de 8 comprobaciones cumplidas
+python contar_friccion.py --readme README.md  # tiene las 10 secciones del diario
+python probar_en_frio.py                      # 5 de 5 pasos cumplidos (usa lo ya guardado en git)
+```
+
+## Decisiones técnicas
+
+**Las cuentas viven en Python, no en el modelo.** Qué: la carga de ocupación y el uso público se calculan con la tabla de `src/carga_ocupacion.py`. Por qué: un modelo puede inventar una cifra y Python da siempre la misma. Qué cuesta: cada destino nuevo hay que agregarlo a mano a la tabla.
+
+**El arquitecto aprueba cada borrador.** Qué: ninguna respuesta sale sin `POST /aprobaciones` (RF-04). Por qué: la firma y la responsabilidad como revisor son del arquitecto, no del sistema. Qué cuesta: tiempo del arquitecto en cada consulta; no hay respuestas automáticas al cliente.
+
+**El modo por omisión es simulado.** Qué: `SERVICIO_SIMULADO=1` usa un modelo y embeddings de mentira. Por qué: cualquiera puede levantar y probar el servicio sin clave y sin gastar. Qué cuesta: no deriva por cobertura ni cita la norma correcta (ver *Limitaciones conocidas*, MP-01 y MP-04).
+
+**Tres rejas y un detector de fundamentación.** Qué: se revisa la entrada, el contexto recuperado y la salida, y se bloquea el borrador con cifras o normas que lo recuperado no respalda. Por qué: un texto fluido puede ser falso. Qué cuesta: tres limitaciones declaradas (A-07, H-04, H-05) que cubre la revisión humana.
+
+**Fallar a la vista.** Qué: si el modelo real no está disponible, el servicio responde 503 y no cambia de modelo en silencio (`PERMITIR_RESPALDO=0`). Por qué: nadie debe creer que lee una respuesta real cuando es de respaldo. Qué cuesta: si Gemini cae, el servicio no responde hasta que vuelva.
+
+**Puertos solo en 127.0.0.1.** Qué: `compose.yaml` publica la API y el panel únicamente en el equipo local. Por qué: ninguna persona de la red puede entrar. Qué cuesta: para usarlo desde otro equipo hay que cambiar `compose.yaml` y proteger el acceso.
+
+## Estructura del repositorio
+
+```
+corpus/            documentos del RAG (.md con fuente y estado de verificación)
+src/               lógica base: indexado, recuperación, carga de ocupación, registro y sus pruebas
+servicio/          la API FastAPI: main.py (endpoints), logica.py, cadena.py, esquemas.py, seguridad.py, fundamentacion.py, config.py
+interfaz/          el panel de pruebas (su propio Dockerfile, puerto 8080)
+tests/             pruebas de la API y de la configuración; tests/parciales/ las de cada pieza
+docs/              fichas, matrices (pruebas y riesgos), registros y este diario de fricción
+compose.yaml       levanta la API y el panel con un comando
+Dockerfile         la imagen de la API
+.env.example       plantilla de variables (sin secretos)
+requirements.txt, requirements-dev.txt   dependencias de la imagen y de desarrollo
+verificar_*.py, ejecutar_*.py, registrar_*.py   verificadores y registros de cada bloque (cada uno dice en su cabecera qué comprueba)
+verificar_readme.py, contar_friccion.py, probar_en_frio.py   comprueban que este README dice la verdad
+```
 
 ## Problemas frecuentes
 
 - **`Bind for 127.0.0.1:8000 failed: port is already allocated`.** Otro programa o contenedor usa ese puerto. Deténlo (`docker ps` muestra los contenedores) o cambia el número de la izquierda en `ports` de `compose.yaml` y la dirección en este README.
+- **`uvicorn` dice `address already in use`, o la prueba en frío dice que el puerto 8000 está ocupado.** Probablemente tienes la solución de Docker levantada: ejecuta `docker compose down` y repite.
 - **`/salud` dice `"modelo": "sin clave"`.** Pusiste `SERVICIO_SIMULADO=0` y falta `GEMINI_API_KEY` en `.env`. Complétala y recrea los contenedores con `docker compose up -d`.
 - **Cambié `.env` y no pasa nada.** Las variables se fijan al crear el contenedor: ejecuta `docker compose up -d --force-recreate`.
 - **El panel responde 502 `api_no_disponible`.** La API no está sana: mira `docker compose logs api`. Dentro de la red de Compose la dirección de la API es `http://api:8000`, nunca `localhost`.
@@ -88,6 +185,10 @@ siempre `[1]`, y la recuperación no aplica un umbral de relevancia: devuelve lo
 relación (los embeddings simulados no entienden significado). Por eso CA-02 y CA-03 de la ficha no pueden comprobarse en
 este modo. Escenarios MP-01 y MP-04 de `docs/matriz_pruebas.md`, clasificados como limitación. Se resuelve con modelo y
 embeddings reales; hasta entonces, cada respuesta pasa por la aprobación del arquitecto antes de salir (RF-04).
+
+Otras limitaciones, declaradas con su decisión en `ataques.py` y `alucinaciones.py`: una orden disfrazada con guiones (A-07),
+una afirmación agregada sin cifras (H-04) y una cifra escrita con letras (H-05). Se cubren con la revisión del arquitecto
+antes de aprobar cada borrador. El detalle está en la sección de seguridad, más abajo.
 
 ## Seguridad y riesgos (Unidad 3.5)
 
@@ -174,7 +275,7 @@ python rubrica_gate2.py             # autoevaluación ponderada
 | Costo, latencia y checklist operativo (10 %) | Evento `consumo_llm` (tokens, USD, ms por etapa); corridas reales en `registros_latencia_costo.jsonl` (`src/registro_rag.py`); `verificar_entorno.py` |
 | Personalización justificada (15 %) | `decision_personalizacion.md` (RAG + prompt, sin fine-tuning por ahora, con mediciones propias) |
 | Observabilidad y trazabilidad (15 %) | Logs JSON en pantalla y en `logs/servicio_rag.log`, un `trace_id` por consulta en todas las etapas, incluida la aprobación |
-| Seguridad, versionado y gobernanza (20 %) | Filtro anti-inyección + roles system/human + `<contexto>`; `src/registro_prompts.py` (v1→v3); supervisión con `interrupt()` en `servicio_rag.py` y `src/grafo_supervision.py`; `src/matriz_riesgos.py` + `docs/matriz_riesgos.png` |
+| Seguridad, versionado y gobernanza (20 %) | Filtro anti-inyección + roles system/human + `<contexto>`; `src/registro_prompts.py` (v1→v3); supervisión con `interrupt()` en `src/servicio_rag.py` y `src/grafo_supervision.py`; `src/matriz_riesgos.py` + `docs/matriz_riesgos.png` |
 
 **Criterios no compensables:** `test_gate2.py` (tests 1 a 4) y el registro de `docs/registro_ensayo_gate2.md`.
 
