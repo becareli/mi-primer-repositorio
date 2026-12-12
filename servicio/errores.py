@@ -14,6 +14,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from servicio.contratos import ContratoIncumplido
 from servicio.logica import BorradorInexistente, ServicioNoDisponible
 
 logger = logging.getLogger("servicio")
@@ -53,7 +54,10 @@ async def servicio_no_disponible(request, exc):
 
 async def error_interno(request, exc):
     """500: una falla que nadie previó. Al cliente, lo mínimo; al registro, método, ruta y tipo."""
-    logger.error("error interno en %s %s: %s", request.method, request.url.path, type(exc).__name__)
+    if isinstance(exc, ContratoIncumplido):  # su mensaje es seguro: nombra el componente, nunca el valor
+        logger.error("contrato incumplido en %s %s: %s", request.method, request.url.path, exc)
+    else:
+        logger.error("error interno en %s %s: %s", request.method, request.url.path, type(exc).__name__)
     return error(500, "error_interno", "Ocurrio un error inesperado.")
 
 
