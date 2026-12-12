@@ -34,7 +34,8 @@ ERRORES = {
 }
 
 
-@app.get("/salud", tags=["sistema"], summary="Comprobar el servicio")
+@app.get("/salud", tags=["sistema"], summary="Comprobar el servicio",
+         responses={503: {"description": "No hay un modelo disponible: el estado es error y el cuerpo dice el motivo."}})
 def salud():
     """Dice si el servicio vive y QUE modelo atiende (simulado, respaldo o real), sin revelar jamas la clave.
 
