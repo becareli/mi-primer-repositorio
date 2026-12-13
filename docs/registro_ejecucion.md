@@ -5,10 +5,10 @@
 
 | Campo | Valor |
 |---|---|
-| Fecha (UTC) | 2026-12-12 03:50:10 |
-| Commit del código | 26cd5d7 (sin cambios) |
+| Fecha (UTC) | 2026-12-13 03:50:41 |
+| Commit del código | 06ac9d6 (sin cambios) |
 | Python | 3.12.10 |
-| Imágenes | sha256:d972ce54dd50422e1559f172fe8cc2f3101ecc0ea0ef37ba69db88248b4b74ac (healthy), sha256:65e00d6667ee0b2b2370b04e9e8ccb71cd2606e0d1dbdc596aea63c62fb1b07a (healthy) |
+| Imágenes | copiloto-arquitectochile/api:0.3 (healthy), copiloto-arquitectochile/interfaz:0.1 (healthy) |
 
 ## Componentes
 
@@ -25,7 +25,7 @@
 ## Resultados
 
 - Escenarios: 18 de 18 cumplidos (por la interfaz).
-- Pruebas automáticas: 95 pasan, 0 fallan.
+- Pruebas automáticas: 214 pasan, 0 fallan.
 - Ajustes: 5 iteraciones, 4 conservadas (ver docs/bitacora_ajustes.md).
 
 | Escenario | Categoría | Resultado |
