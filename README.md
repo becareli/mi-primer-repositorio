@@ -1,6 +1,14 @@
 # Copiloto de pre-revisión — Informe favorable del Revisor Independiente
 
-**ArquitectoChile.com** · Especialización en Desarrollo con IA Generativa (Skillnest / Accenture) · Entrega **Gate 2**
+**ArquitectoChile.com** · Especialización en Desarrollo con IA Generativa (Skillnest / Accenture) · Entrega **Gate 3**
+
+## Video de la demo (6 min)
+
+[![Copiloto de IA: ¿tu edificio es de uso público? Video de la demo](docs/miniatura_video.jpg)](https://youtu.be/iQ4q4tCpA9c)
+
+Problema, arquitectura, puesta en marcha, camino feliz, casos de borde y fallas documentadas, con la solución funcionando. Presentación ejecutiva en `docs/presentacion_gate3.pdf`, guion en `docs/video_gate3.md` e informe del verificador en `docs/gate3.md` (100 de 100).
+
+Autor: **Patricio Becar Elissegaray**, arquitecto de la Universidad de Chile y revisor independiente de arquitectura · [LinkedIn](https://www.linkedin.com/in/patriciobecar/) · [GitHub](https://github.com/becareli?tab=repositories) · [arquitectochile.com](https://arquitectochile.com)
 
 Servicio RAG que responde consultas sobre el informe favorable del Revisor Independiente de Arquitectura (LGUC art. 116 bis) **citando la norma** que respalda cada afirmación. Es un asistente interno: **ninguna respuesta llega a un cliente sin la aprobación del arquitecto revisor**.
 
