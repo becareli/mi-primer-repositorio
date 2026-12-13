@@ -1,6 +1,6 @@
 # Matriz de riesgos
-Fecha: 2026-12-12
-Huella de la matriz: 21599617ce16
+Fecha: 2026-12-13
+Huella de la matriz: 4f61c8243c95
 Riesgos: 11
 
 | ID | Riesgo | Inherente | Mitigacion | Evidencia | Estado | Residual | Supervision o nota |

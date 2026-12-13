@@ -142,6 +142,16 @@ python verificar_decisiones.py                # 7 de 7: decisiones y limitacione
 python probar_en_frio.py                      # 5 de 5 pasos cumplidos (usa lo ya guardado en git)
 ```
 
+Para la defensa del Gate 3 (con `docker compose down` antes: la demo usa los puertos 8000 y 8001):
+
+```
+python medir_guion.py                         # 9 de 9: el guion de docs/defensa.md dice cifras vigentes y cabe en 8 minutos
+python ensayo_demo.py                         # 8 de 8: los siete pasos de la demo y su tiempo
+python ensayo_demo.py --comprobar             # docs/demo_respaldo.md esta al dia con la demo
+python verificar_gate3.py                     # puntaje con la rubrica, sin Docker: PROVISIONAL
+python verificar_gate3.py --con-docker --escribir   # con Docker abierto: el veredicto y docs/gate3.md
+```
+
 ## Decisiones técnicas
 
 El detalle de cada una, con las alternativas descartadas y lo que cuesta, está en `docs/decisiones.md`.
@@ -177,6 +187,7 @@ verificar_*.py, ejecutar_*.py, registrar_*.py   verificadores y registros de cad
 verificar_readme.py, contar_friccion.py, probar_en_frio.py   comprueban que este README dice la verdad
 generar_api_md.py, ejemplos_api.py   generan docs/api.md con ejemplos que se ejecutan
 verificar_decisiones.py   cruza docs/decisiones.md y docs/limitaciones.md con el código y el README
+medir_guion.py, ensayo_demo.py, rubrica_gate3.py, verificar_gate3.py   guion, demo y puntaje del Gate 3 (docs/defensa.md, docs/demo_respaldo.md, docs/gate3.md)
 ```
 
 ## Problemas frecuentes
@@ -197,7 +208,7 @@ Cada una está en `docs/limitaciones.md`, con su origen, su efecto y lo que se d
 - **LIM-02. Una orden disfrazada con guiones evade el filtro de entrada** (ataque A-07).
 - **LIM-03. No detecta una afirmación agregada** a una respuesta correcta que no trae cifras (sonda H-04).
 - **LIM-04. No detecta cifras escritas en letras** (sonda H-05).
-- **LIM-05. El uso público se decide solo por la carga, sin mirar el destino** (hallazgo O-06 de la prueba de transferencia).
+- **LIM-05. Solo la vivienda se trata como residencial**: hoteles y hogares se cuentan como equipamiento (hallazgo O-06 de la prueba de transferencia; la vivienda ya no cuenta para el uso público).
 
 ## Seguridad y riesgos (Unidad 3.5)
 

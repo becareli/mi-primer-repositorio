@@ -69,7 +69,7 @@ class DetalleSector(BaseModel):
 
 class ResultadoPrecalificacion(BaseModel):
     carga_total: float = Field(description="Carga de ocupación total del proyecto, en personas.")
-    uso_publico: bool = Field(description="True si la carga total supera las 100 personas (exactamente 100 no). Se decide solo por la carga, sin mirar el destino (LIM-05).")
+    uso_publico: bool = Field(description="True si la carga de los sectores de equipamiento supera las 100 personas (exactamente 100 no). La vivienda no cuenta (OGUC art. 1.1.2).")
     informe_obligatorio: bool = Field(
         description="True si el informe favorable del revisor independiente es obligatorio (edificio de uso público). Hoy es siempre igual a uso_publico."
     )

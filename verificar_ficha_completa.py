@@ -97,7 +97,9 @@ def verificar_plan(ficha):
     for rid in ficha["cajones"]["Imprescindible"]:
         if rid not in cubiertos:
             errores.append(f"{rid} imprescindible sin hito que lo cubra")
-    for cid in sorted(ids_ca - probados):
+    # Los criterios de la etapa siguiente estan fuera de las horas del programa: no los comprueba un hito del MVP.
+    siguiente = {c["id"] for c in ficha["criterios"] if "etapa siguiente" in c["cubre_texto"]}
+    for cid in sorted(ids_ca - probados - siguiente):
         errores.append(f"{cid} no lo comprueba ningun hito")
     return errores
 

@@ -37,6 +37,7 @@ def cargar(ruta=RUTA):
         ficha["criterios"].append({
             "id": id_,
             "cubre": re.findall(r"RNF-\d{2}|RF-\d{2}", cubre),
+            "cubre_texto": cubre,
             "texto": texto,
         })
 

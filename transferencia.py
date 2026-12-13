@@ -72,8 +72,8 @@ OBSERVACIONES = [
      "que_paso": "una vivienda de 3000 m2 salio como edificio de uso publico y con informe obligatorio; los "
                  "documentos no dicen si el destino cuenta ni cuando informe_obligatorio difiere de uso_publico",
      "pregunto": True, "causa": "producto", "ref": "LIM-05",
-     "arreglo": "Declarada como LIM-05 (el uso publico se decide solo por la carga); api.md dice que se decide sin "
-                "mirar el destino y que informe_obligatorio hoy es siempre igual a uso_publico",
+     "arreglo": "Corregido en parte: la vivienda ya no cuenta para el uso publico (OGUC art. 1.1.2) y api.md lo dice; "
+                "queda declarada como LIM-05 la clasificacion de hoteles y hogares",
      "estado": "declarada"},
     {"id": "O-07", "pasada": 2, "momento": "poner el servicio en marcha",
      "que_paso": "probo docker ps antes de arrancar y dijo que no se podia conectar; siguio sin Docker",

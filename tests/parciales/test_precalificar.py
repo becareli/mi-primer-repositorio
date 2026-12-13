@@ -40,3 +40,10 @@ def test_contrato_las_claves_de_la_respuesta_no_cambian():
         assert set(r) == {"carga_total", "uso_publico", "informe_obligatorio", "detalle", "advertencia"}
         assert isinstance(r["uso_publico"], bool) and isinstance(r["informe_obligatorio"], bool)
         assert set(r["detalle"][0]) == {"destino", "superficie_m2", "carga"}
+
+
+def test_la_vivienda_no_hace_uso_publico_por_el_servicio():
+    from servicio import logica
+    from servicio.esquemas import Sector
+    r = logica.precalificar([Sector(destino="vivienda_hasta_60", superficie_m2=3000)])
+    assert r["carga_total"] == 200 and r["uso_publico"] is False and r["informe_obligatorio"] is False

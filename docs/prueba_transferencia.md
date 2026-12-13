@@ -1,9 +1,9 @@
 # Prueba de transferencia
 
-Fecha: 2026-12-12
+Fecha: 2026-12-13
 Lector: lectores IA, uno distinto por pasada (agentes sin contexto previo, Linux, Python 3.13, sin Docker): no son personas; los minutos son los del reloj del agente y no son comparables con los de una persona
 Meta: llegar a la primera respuesta en 30 minutos o menos y sin preguntas.
-Huella del registro: 0d74703c090b
+Huella del registro: 5b98ad55ee06
 
 ## Pasadas
 
@@ -21,7 +21,7 @@ Huella del registro: 0d74703c090b
 | O-02 | 1 | instalar el entorno | el README pide Python 3.12 y la computadora tenia 3.13: dudo si servia, y funciono | documentacion | El README aclara que en Linux tambien funciono con la 3.13. Queda sin cambiar el bloque que junta comandos de Windows y de Linux: cada linea dice su sistema | resuelta |
 | O-03 | 1 | leer la respuesta de /salud | api.md describia modelo como configurado o sin clave, pero el servicio devolvio simulado; modelo_activo no estaba en el README | documentacion | api.md y el README describen igual los dos campos y sus valores | resuelta |
 | O-05 | 1 | hacer preguntas propias | una pregunta fuera de tema (la capital de Francia) recibio un borrador con una cita de la LGUC en vez de derivarse; el README lo explica en Limitaciones conocidas, api.md no | documentacion | api.md avisa junto a POST /consultas que con el modelo simulado una pregunta fuera de tema recibe igual un borrador (LIM-01) | resuelta |
-| O-06 | 1 | hacer preguntas propias | una vivienda de 3000 m2 salio como edificio de uso publico y con informe obligatorio; los documentos no dicen si el destino cuenta ni cuando informe_obligatorio difiere de uso_publico | producto | Declarada como LIM-05 (el uso publico se decide solo por la carga); api.md dice que se decide sin mirar el destino y que informe_obligatorio hoy es siempre igual a uso_publico | declarada |
+| O-06 | 1 | hacer preguntas propias | una vivienda de 3000 m2 salio como edificio de uso publico y con informe obligatorio; los documentos no dicen si el destino cuenta ni cuando informe_obligatorio difiere de uso_publico | producto | Corregido en parte: la vivienda ya no cuenta para el uso publico (OGUC art. 1.1.2) y api.md lo dice; queda declarada como LIM-05 la clasificacion de hoteles y hogares | declarada |
 | O-07 | 2 | poner el servicio en marcha | probo docker ps antes de arrancar y dijo que no se podia conectar; siguio sin Docker | entorno | El README dice en Como arrancar que ese mensaje significa que Docker no esta en marcha y que se puede seguir sin Docker | resuelta |
 | O-08 | 2 | arrancar sin Docker | copio .env.example a .env y arranco uvicorn sin exportar variables; no supo si el servicio lee .env solo | documentacion | El README dice que el servicio lee el .env solo y que no hace falta exportar variables | resuelta |
 | O-09 | 2 | leer el README | la seccion 1 pide escribir una clave real y usa comandos de Windows, y contradice el camino rapido que dice dejar la clave vacia | documentacion | La seccion 1 avisa que es el detalle del Bloque 1, con modelo real y comandos de Windows, y manda a Como arrancar | resuelta |

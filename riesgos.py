@@ -159,7 +159,7 @@ RIESGOS = [
         "estado": "parcial",
         "residual": {"probabilidad": 1, "impacto": 5},
         "limites": ["O-06"],
-        "nota": "El uso publico se decide solo por la carga, sin mirar el destino (LIM-05)",
+        "nota": "La vivienda ya no cuenta; hoteles y hogares se tratan como equipamiento (LIM-05)",
         "supervision": "Patricio confirma el destino antes de comunicar el resultado y contrasta la regla "
                        "para viviendas con la norma antes de ofrecer el copiloto a clientes",
     },

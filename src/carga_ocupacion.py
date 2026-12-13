@@ -68,6 +68,16 @@ def calcular_carga_total(sectores: list[tuple[str, float]]) -> float:
     return sum(calcular_carga(destino, superficie) for destino, superficie in sectores)
 
 
+# OGUC art. 1.1.2: "Edificio de uso publico": aquel con destino de equipamiento cuya carga de ocupacion total es
+# superior a 100 personas. La vivienda no es equipamiento: su carga no cuenta para esa definicion (LIM-05).
+DESTINOS_RESIDENCIALES = {"vivienda_hasta_60", "vivienda_mas_de_60_hasta_140", "vivienda_mas_de_140"}
+
+
+def carga_de_equipamiento(sectores: list[tuple[str, float]]) -> float:
+    """Carga de los sectores que no son vivienda: la que decide si el edificio es de uso publico."""
+    return sum(calcular_carga(d, s) for d, s in sectores if d not in DESTINOS_RESIDENCIALES)
+
+
 def es_edificio_uso_publico(carga: float) -> bool:
     """Más de 100 personas. Exactamente 100 NO lo es."""
     return carga > UMBRAL_EDIFICIO_USO_PUBLICO

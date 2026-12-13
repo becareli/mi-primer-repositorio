@@ -15,7 +15,7 @@ from langgraph.types import Command
 from servicio import cadena, config, respaldo, seguridad
 import indexar_corpus as ic
 import servicio_rag as rag
-from carga_ocupacion import calcular_carga, es_edificio_uso_publico
+from carga_ocupacion import DESTINOS_RESIDENCIALES, calcular_carga, es_edificio_uso_publico
 from logging_rag import huella
 
 ADVERTENCIA_EQUIPAMIENTO = (
@@ -121,7 +121,9 @@ def precalificar(sectores):
         for s in sectores
     ]
     carga_total = round(sum(d["carga"] for d in detalle), 2)
-    uso_publico = es_edificio_uso_publico(carga_total)
+    # Solo la carga del equipamiento decide el uso publico (OGUC 1.1.2): la vivienda no cuenta.
+    carga_equipamiento = round(sum(d["carga"] for d in detalle if d["destino"] not in DESTINOS_RESIDENCIALES), 2)
+    uso_publico = es_edificio_uso_publico(carga_equipamiento)
     return {"carga_total": carga_total, "uso_publico": uso_publico,
             "informe_obligatorio": uso_publico,  # LGUC 116 bis: obligatorio en edificios de uso público
             "detalle": detalle, "advertencia": ADVERTENCIA_EQUIPAMIENTO}

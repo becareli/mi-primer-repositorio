@@ -37,3 +37,16 @@ def test_contrato_la_carga_es_numero_y_la_decision_es_booleana():
     carga = calcular_carga("oficinas", 800)
     assert isinstance(carga, (int, float)) and not isinstance(carga, bool)
     assert isinstance(es_edificio_uso_publico(carga), bool)
+
+
+def test_una_vivienda_con_mas_de_100_personas_no_es_uso_publico():
+    from carga_ocupacion import carga_de_equipamiento
+    assert calcular_carga("vivienda_hasta_60", 3000) == pytest.approx(200)
+    assert es_edificio_uso_publico(carga_de_equipamiento([("vivienda_hasta_60", 3000)])) is False
+
+
+def test_en_un_proyecto_mixto_solo_cuenta_el_equipamiento():
+    from carga_ocupacion import carga_de_equipamiento
+    sectores = [("vivienda_hasta_60", 3000), ("oficinas", 1010)]
+    assert carga_de_equipamiento(sectores) == pytest.approx(101)
+    assert es_edificio_uso_publico(carga_de_equipamiento(sectores)) is True

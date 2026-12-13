@@ -43,6 +43,7 @@ respuesta la decide el arquitecto en la API; este panel no puede aprobar nada.</
 <label for="destino">Destino</label>
 <select id="destino">
  <option value="oficinas">Oficinas</option>
+ <option value="vivienda_hasta_60">Vivienda (unidades hasta 60 m2)</option>
  <option value="educacion_salas_de_clase">Educacion: salas de clase</option>
  <option value="salud_ambulatorio_y_diagnostico">Salud: ambulatorio y diagnostico</option>
  <option value="comercio_sala_venta_niveles_menos1_1_y_2">Comercio: sala de venta (niveles -1, 1 y 2)</option>
